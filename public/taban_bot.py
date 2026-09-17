@@ -309,6 +309,11 @@ def place_order(order, quotes, max_dev_pct):
 # ----------------------------------------------------------------- حلقه
 def main():
     last_beat = 0.0
+    for sym in ("مثقال", "کهربا", "طلا", "عیار", "جواهر", "گنج"):
+        try:
+            resolve_isin(sym)
+        except Exception as exc:
+            print(f"[isin] {sym}: {exc}")
     ok = login()
     heartbeat(ok, error=None if ok else "login failed", fresh=ok)
 
