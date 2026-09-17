@@ -44,26 +44,21 @@ export function UnitProfitChart({
     const container = containerRef.current;
     if (!container || series.length < 2) return;
 
-    const styles = getComputedStyle(container);
-    const foreground = styles.getPropertyValue("--foreground").trim() || "#64748b";
-    const border = styles.getPropertyValue("--border").trim() || "#d4d4d8";
-    const positive = styles.getPropertyValue("--chart-2").trim() || "#16a34a";
-    const neutral = styles.getPropertyValue("--muted-foreground").trim() || "#71717a";
     const chart = createChart(container, {
       height: 250,
       layout: {
         background: { type: ColorType.Solid, color: "transparent" },
-        textColor: foreground,
+        textColor: "rgba(100,116,139,0.95)",
         fontSize: 11,
         attributionLogo: false,
       },
       grid: {
-        vertLines: { color: border },
-        horzLines: { color: border },
+        vertLines: { color: "rgba(120,130,150,0.15)" },
+        horzLines: { color: "rgba(120,130,150,0.15)" },
       },
-      rightPriceScale: { borderColor: border },
+      rightPriceScale: { borderColor: "rgba(120,130,150,0.15)" },
       timeScale: {
-        borderColor: border,
+        borderColor: "rgba(120,130,150,0.15)",
         timeVisible: true,
         secondsVisible: false,
         rightOffset: 3,
@@ -76,13 +71,13 @@ export function UnitProfitChart({
     chartRef.current = chart;
 
     const profit = chart.addSeries(LineSeries, {
-      color: positive,
+      color: "#22c55e",
       lineWidth: 2,
       title: "سود واحدی",
       priceFormat: { type: "custom", formatter: (value: number) => `${fmtNum(value, 2)}٪` },
     });
     const zero = chart.addSeries(LineSeries, {
-      color: neutral,
+      color: "rgba(100,116,139,0.75)",
       lineWidth: 1,
       lineStyle: 2,
       title: "مبدأ",
