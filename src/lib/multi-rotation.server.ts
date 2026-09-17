@@ -138,6 +138,13 @@ export async function runMultiRotation(
   let startUnitsRef = Number(state.start_units_ref);
   let rotatedTo: string | null = null;
   let bestDev: number | null = null;
+  const orderDrafts: {
+    source: string;
+    symbol: string;
+    side: "buy" | "sell";
+    quantity: number;
+    price: number;
+  }[] = [];
 
   // ورود اولیه
   if (!holding) {
