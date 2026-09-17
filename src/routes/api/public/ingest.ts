@@ -274,6 +274,23 @@ export const Route = createFileRoute("/api/public/ingest")({
                   new_units: newUnits,
                 });
 
+                if (state.holding !== null && sellPrice) {
+                  orderDrafts.push({
+                    source: p.id,
+                    symbol: state.holding === "A" ? p.symbol_a : p.symbol_b,
+                    side: "sell",
+                    quantity: units,
+                    price: sellPrice,
+                  });
+                }
+                orderDrafts.push({
+                  source: p.id,
+                  symbol: target === "A" ? p.symbol_a : p.symbol_b,
+                  side: "buy",
+                  quantity: newUnits,
+                  price: buyPrice,
+                });
+
                 stateUpdate.holding = target;
                 stateUpdate.units = newUnits;
                 stateUpdate.cash_capital = newCapital;
