@@ -255,15 +255,31 @@ export function TradingBotCard({
         <summary className="cursor-pointer font-bold">راه‌اندازی ربات روی VPS</summary>
         <ol className="mt-2 list-decimal space-y-1 pr-5">
           <li>
-            فایل ربات را دانلود کنید:{" "}
+            سه فایل را کنار هم دانلود کنید:{" "}
             <a href="/taban_bot.py" download className="text-primary underline">
               taban_bot.py
             </a>
+            {" · "}
+            <a href="/solve_captcha.py" download className="text-primary underline">
+              solve_captcha.py
+            </a>
+            {" · "}
+            <a href="/captcha_model.npz" download className="text-primary underline">
+              captcha_model.npz
+            </a>{" "}
+            (مدل تشخیص کپچا، آموزش‌دیده روی ۱۰۰۰ تصویر خودتان)
           </li>
-          <li>روی VPS: <code>pip install requests pillow pytesseract</code> و <code>apt install tesseract-ocr</code></li>
           <li>
-            در بالای فایل، نام کاربری/رمز کارگزاری، آدرس‌های لاگین و ثبت سفارش، و همان
-            توکن ingest را وارد کنید.
+            روی VPS: <code>pip install requests numpy pillow</code> — نیازی به
+            TensorFlow یا tesseract نیست.
+          </li>
+          <li>
+            در بالای <code>taban_bot.py</code>: نام کاربری و رمز کارگزاری، توکن ingest، و
+            کد ISIN هر شش صندوق را در <code>ISIN_MAP</code> وارد کنید.
+          </li>
+          <li>
+            اول با <code>DRY_RUN = True</code> چند روز رصد کنید؛ بعد برای معامله واقعی
+            آن را <code>False</code> کنید.
           </li>
           <li>
             اجرا به‌صورت سرویس: <code>nohup python3 taban_bot.py &gt; bot.log 2&gt;&amp;1 &amp;</code>
@@ -271,9 +287,11 @@ export function TradingBotCard({
         </ol>
         <p className="mt-2 text-muted-foreground">
           نام کاربری و رمز فقط روی سرور خودتان ذخیره می‌شود و هرگز به این داشبورد
-          فرستاده نمی‌شود.
+          فرستاده نمی‌شود. دقت مدل کپچا روی تصاویر دیده‌نشده حدود ۷۸٪ برای هر رقم است؛
+          ربات تا ۱۲ بار کپچای جدید می‌گیرد تا لاگین موفق شود.
         </p>
       </details>
+
     </section>
   );
 }

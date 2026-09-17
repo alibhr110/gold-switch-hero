@@ -121,7 +121,7 @@ def _decode_token(raw):
     return token
 
 
-def login(max_attempts=8):
+def login(max_attempts=12):
     """لاگین با حل کپچا. کوکی AuthCookie_OnlineCookie در session می‌ماند."""
     global TOKEN, LAST_LOGIN
     last_error = None
