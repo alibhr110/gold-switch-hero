@@ -140,6 +140,16 @@ export const Route = createFileRoute("/api/public/ingest")({
 
         const results: any[] = [];
 
+        const { loadBotSettings, queueOrders } = await import("@/lib/broker-orders.server");
+        const botSettings = await loadBotSettings(supabaseAdmin);
+        const orderDrafts: {
+          source: string;
+          symbol: string;
+          side: "buy" | "sell";
+          quantity: number;
+          price: number;
+        }[] = [];
+
         for (const p of pairs ?? []) {
           const qa = priceMap.get(norm(p.symbol_a));
           const qb = priceMap.get(norm(p.symbol_b));
@@ -264,6 +274,23 @@ export const Route = createFileRoute("/api/public/ingest")({
                   new_units: newUnits,
                 });
 
+                if (state.holding !== null && sellPrice) {
+                  orderDrafts.push({
+                    source: p.id,
+                    symbol: state.holding === "A" ? p.symbol_a : p.symbol_b,
+                    side: "sell",
+                    quantity: units,
+                    price: sellPrice,
+                  });
+                }
+                orderDrafts.push({
+                  source: p.id,
+                  symbol: target === "A" ? p.symbol_a : p.symbol_b,
+                  side: "buy",
+                  quantity: newUnits,
+                  price: buyPrice,
+                });
+
                 stateUpdate.holding = target;
                 stateUpdate.units = newUnits;
                 stateUpdate.cash_capital = newCapital;
@@ -277,14 +304,23 @@ export const Route = createFileRoute("/api/public/ingest")({
         }
 
         const { runMultiRotation } = await import("@/lib/multi-rotation.server");
-        let multi: unknown = null;
+        let multi: any = null;
         try {
           multi = await runMultiRotation(supabaseAdmin, priceMap, norm, now);
+          if (multi?.orderDrafts?.length) orderDrafts.push(...multi.orderDrafts);
         } catch (e) {
           multi = { error: e instanceof Error ? e.message : String(e) };
         }
 
-        return json(200, { ok: true, at: nowIso, results, multi });
+        // صف کردن سفارش‌های واقعی برای ربات (در صورت روشن بودن معامله زنده)
+        let bot: unknown = null;
+        try {
+          bot = await queueOrders(supabaseAdmin, botSettings, orderDrafts, now);
+        } catch (e) {
+          bot = { error: e instanceof Error ? e.message : String(e) };
+        }
+
+        return json(200, { ok: true, at: nowIso, results, multi, bot });
       },
     },
   },

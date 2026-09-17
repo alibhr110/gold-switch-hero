@@ -8,6 +8,7 @@ import { isIranHoliday } from "@/lib/market-holidays";
 import { PairCharts } from "@/components/PairCharts";
 import { PairStatement } from "@/components/PairStatement";
 import { MultiFundCard } from "@/components/MultiFundCard";
+import { TradingBotCard } from "@/components/TradingBotCard";
 import { UnitProfitChart, type UnitProfitPoint } from "@/components/UnitProfitChart";
 import { exportTradesToExcel } from "@/lib/export-trades";
 
@@ -160,6 +161,11 @@ function Dashboard() {
 
       <main className="mx-auto max-w-7xl px-4 py-6 space-y-6">
         <IngestSetupCard />
+        <TradingBotCard
+          settings={(data?.botSettings ?? null) as never}
+          orders={(data?.brokerOrders ?? []) as never}
+          session={(data?.brokerSession ?? null) as never}
+        />
         <PriceRow
           pairs={pairs}
           quoteMap={quoteMap}

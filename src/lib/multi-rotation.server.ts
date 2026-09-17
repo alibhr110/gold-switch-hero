@@ -138,6 +138,13 @@ export async function runMultiRotation(
   let startUnitsRef = Number(state.start_units_ref);
   let rotatedTo: string | null = null;
   let bestDev: number | null = null;
+  const orderDrafts: {
+    source: string;
+    symbol: string;
+    side: "buy" | "sell";
+    quantity: number;
+    price: number;
+  }[] = [];
 
   // ورود اولیه
   if (!holding) {
@@ -161,6 +168,7 @@ export async function runMultiRotation(
       holding = first;
       units = newUnits;
       rotatedTo = first;
+      orderDrafts.push({ source: "multi", symbol: first, side: "buy", quantity: newUnits, price: bp });
     }
   } else {
     // بررسی چرخش
@@ -197,6 +205,20 @@ export async function runMultiRotation(
           new_units: newUnits,
           dev_pct: maxDev * 100,
         });
+        orderDrafts.push({
+          source: "multi",
+          symbol: holding,
+          side: "sell",
+          quantity: units,
+          price: sellPrice,
+        });
+        orderDrafts.push({
+          source: "multi",
+          symbol: target,
+          side: "buy",
+          quantity: newUnits,
+          price: buyPrice,
+        });
         holding = target;
         units = newUnits;
         capital = newCapital;
@@ -218,5 +240,5 @@ export async function runMultiRotation(
   update.start_units_ref = startUnitsRef;
   await db.from("multi_state").update(update).eq("id", "main");
 
-  return { sampleAdded, holding, rotatedTo, dev: bestDev };
+  return { sampleAdded, holding, rotatedTo, dev: bestDev, orderDrafts };
 }

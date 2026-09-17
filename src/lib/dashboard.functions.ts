@@ -59,7 +59,16 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
     (fundSeries[r.symbol as string] ??= []).push({ t: r.t as string, price: Number(r.price) });
   }
 
+  const [botSettingsRes, brokerOrdersRes, brokerSessionRes] = await Promise.all([
+    sb.from("bot_settings").select("*").eq("id", "main").maybeSingle(),
+    sb.from("broker_orders").select("*").order("created_at", { ascending: false }).limit(200),
+    sb.from("broker_session").select("*").eq("id", "main").maybeSingle(),
+  ]);
+
   return {
+    botSettings: botSettingsRes.data ?? null,
+    brokerOrders: brokerOrdersRes.data ?? [],
+    brokerSession: brokerSessionRes.data ?? null,
     multiState: multiStateRes.data ?? null,
     multiTrades: multiTradesRes.data ?? [],
     fundSeries,

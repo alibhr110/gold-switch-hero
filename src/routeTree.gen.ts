@@ -11,6 +11,9 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiPublicIngestRouteImport } from './routes/api/public/ingest'
+import { Route as ApiPublicOrdersReportRouteImport } from './routes/api/public/orders/report'
+import { Route as ApiPublicOrdersPendingRouteImport } from './routes/api/public/orders/pending'
+import { Route as ApiPublicBotHeartbeatRouteImport } from './routes/api/public/bot/heartbeat'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +25,74 @@ const ApiPublicIngestRoute = ApiPublicIngestRouteImport.update({
   path: '/api/public/ingest',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicOrdersReportRoute = ApiPublicOrdersReportRouteImport.update({
+  id: '/api/public/orders/report',
+  path: '/api/public/orders/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOrdersPendingRoute = ApiPublicOrdersPendingRouteImport.update({
+  id: '/api/public/orders/pending',
+  path: '/api/public/orders/pending',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicBotHeartbeatRoute = ApiPublicBotHeartbeatRouteImport.update({
+  id: '/api/public/bot/heartbeat',
+  path: '/api/public/bot/heartbeat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
+  '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
+  '/api/public/orders/pending': typeof ApiPublicOrdersPendingRoute
+  '/api/public/orders/report': typeof ApiPublicOrdersReportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
+  '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
+  '/api/public/orders/pending': typeof ApiPublicOrdersPendingRoute
+  '/api/public/orders/report': typeof ApiPublicOrdersReportRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
+  '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
+  '/api/public/orders/pending': typeof ApiPublicOrdersPendingRoute
+  '/api/public/orders/report': typeof ApiPublicOrdersReportRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/api/public/ingest'
+  fullPaths:
+    | '/'
+    | '/api/public/ingest'
+    | '/api/public/bot/heartbeat'
+    | '/api/public/orders/pending'
+    | '/api/public/orders/report'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/api/public/ingest'
-  id: '__root__' | '/' | '/api/public/ingest'
+  to:
+    | '/'
+    | '/api/public/ingest'
+    | '/api/public/bot/heartbeat'
+    | '/api/public/orders/pending'
+    | '/api/public/orders/report'
+  id:
+    | '__root__'
+    | '/'
+    | '/api/public/ingest'
+    | '/api/public/bot/heartbeat'
+    | '/api/public/orders/pending'
+    | '/api/public/orders/report'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApiPublicIngestRoute: typeof ApiPublicIngestRoute
+  ApiPublicBotHeartbeatRoute: typeof ApiPublicBotHeartbeatRoute
+  ApiPublicOrdersPendingRoute: typeof ApiPublicOrdersPendingRoute
+  ApiPublicOrdersReportRoute: typeof ApiPublicOrdersReportRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +111,36 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicIngestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/orders/report': {
+      id: '/api/public/orders/report'
+      path: '/api/public/orders/report'
+      fullPath: '/api/public/orders/report'
+      preLoaderRoute: typeof ApiPublicOrdersReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/orders/pending': {
+      id: '/api/public/orders/pending'
+      path: '/api/public/orders/pending'
+      fullPath: '/api/public/orders/pending'
+      preLoaderRoute: typeof ApiPublicOrdersPendingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/bot/heartbeat': {
+      id: '/api/public/bot/heartbeat'
+      path: '/api/public/bot/heartbeat'
+      fullPath: '/api/public/bot/heartbeat'
+      preLoaderRoute: typeof ApiPublicBotHeartbeatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApiPublicIngestRoute: ApiPublicIngestRoute,
+  ApiPublicBotHeartbeatRoute: ApiPublicBotHeartbeatRoute,
+  ApiPublicOrdersPendingRoute: ApiPublicOrdersPendingRoute,
+  ApiPublicOrdersReportRoute: ApiPublicOrdersReportRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
