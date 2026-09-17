@@ -253,9 +253,10 @@ def report(order_id, status, broker_order_id=None, error=None, raw=None):
 
 # ------------------------------------------------------------- ثبت سفارش
 def place_order(order, quotes, max_dev_pct):
-    isin = ISIN_MAP.get(order["symbol"], "").strip()
-    if not isin:
-        return None, f"کد ISIN برای نماد {order['symbol']} تنظیم نشده است"
+    try:
+        isin = resolve_isin(order["symbol"])
+    except Exception as exc:
+        return None, f"کد ISIN نماد {order['symbol']} پیدا نشد: {exc}"
 
     # مقایسه قیمت سفارش با قیمت لحظه‌ای
     live = next((q for q in quotes if q["symbol"] == order["symbol"]), None)
