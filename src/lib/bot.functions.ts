@@ -24,7 +24,7 @@ export const updateBotSettings = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin
       .from("bot_settings")
-      .update(update)
+      .update(update as never)
       .eq("id", "main")
       .select("*")
       .maybeSingle();

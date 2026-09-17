@@ -46,7 +46,7 @@ export const Route = createFileRoute("/api/public/bot/heartbeat")({
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { error } = await supabaseAdmin
           .from("broker_session")
-          .update(update)
+          .update(update as never)
           .eq("id", "main");
         if (error) return json(500, { error: error.message });
         return json(200, { ok: true, at: nowIso });

@@ -48,7 +48,10 @@ export const Route = createFileRoute("/api/public/orders/report")({
         if (body?.raw != null) update["raw_response"] = body.raw;
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { error } = await supabaseAdmin.from("broker_orders").update(update).eq("id", id);
+        const { error } = await supabaseAdmin
+          .from("broker_orders")
+          .update(update as never)
+          .eq("id", id);
         if (error) return json(500, { error: error.message });
 
         await supabaseAdmin
