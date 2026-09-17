@@ -44,15 +44,64 @@ ORDER_SIDE_BUY = 65
 ORDER_SIDE_SELL = 86
 ORDER_VALIDITY_DAY = 74
 
-# نماد داشبورد  ←→  کد ISIN کارگزاری (از تب Network هنگام ثبت دستی سفارش برداشته می‌شود)
-ISIN_MAP = {
-    "مثقال": "",
-    "کهربا": "",
-    "طلا": "",
-    "عیار": "",
-    "جواهر": "",
-    "گنج": "",
+# کد ISIN به‌صورت خودکار از TSETMC پیدا می‌شود.
+# اگر برای نمادی خواستید دستی تعیین کنید، این‌جا مقدار بدهید (اولویت با همین است).
+ISIN_OVERRIDE = {
+    # "طلا": "IRTKGOLD0001",
 }
+
+TSE_CDN = "http://cdn.tsetmc.com"
+_isin_cache = {}
+
+
+def _tse_norm(s):
+    return (s or "").replace("ي", "ی").replace("ك", "ک").replace(" ", "").replace("\u200c", "").strip()
+
+
+def _tse_get(url):
+    res = requests.get(url, headers={
+        "User-Agent": UA,
+        "Accept": "application/json, text/plain, */*",
+        "Accept-Language": "fa,en;q=0.9",
+        "Referer": "http://www.tsetmc.com/",
+    }, timeout=20)
+    res.raise_for_status()
+    return res.json()
+
+
+def resolve_isin(symbol):
+    """نماد فارسی ←→ کد ISIN، مستقیماً از دیتای TSETMC."""
+    if symbol in ISIN_OVERRIDE and ISIN_OVERRIDE[symbol].strip():
+        return ISIN_OVERRIDE[symbol].strip()
+    if symbol in _isin_cache:
+        return _isin_cache[symbol]
+
+    target = _tse_norm(symbol)
+    data = _tse_get(f"{TSE_CDN}/api/Instrument/GetInstrumentSearch/{requests.utils.quote(symbol)}")
+    items = data.get("instrumentSearch") or []
+    match = (
+        next((x for x in items if _tse_norm(x.get("lVal18AFC")) == target and x.get("lastDate") == 1), None)
+        or next((x for x in items if _tse_norm(x.get("lVal18AFC")) == target), None)
+        or (items[0] if items else None)
+    )
+    if not match:
+        raise RuntimeError(f"نماد {symbol} در TSETMC پیدا نشد")
+
+    # بعضی پاسخ‌های جست‌وجو خودشان کد ISIN دارند
+    isin = (match.get("insCode_C") or match.get("instrumentID") or "").strip()
+    if not isin:
+        ins_code = str(match.get("insCode") or "").strip()
+        if not ins_code:
+            raise RuntimeError(f"insCode برای {symbol} پیدا نشد")
+        info = _tse_get(f"{TSE_CDN}/api/Instrument/GetInstrumentInfo/{ins_code}")
+        inner = info.get("instrumentInfo") or {}
+        isin = str(inner.get("instrumentID") or inner.get("cIsin") or "").strip()
+    if not isin:
+        raise RuntimeError(f"کد ISIN برای {symbol} پیدا نشد")
+
+    _isin_cache[symbol] = isin
+    print(f"[isin] {symbol} -> {isin}")
+    return isin
 
 POLL_SECONDS = 5           # فاصله بررسی سفارش‌های جدید
 HEARTBEAT_SECONDS = 60     # فاصله گزارش سلامت
