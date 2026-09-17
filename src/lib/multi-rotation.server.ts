@@ -240,5 +240,5 @@ export async function runMultiRotation(
   update.start_units_ref = startUnitsRef;
   await db.from("multi_state").update(update).eq("id", "main");
 
-  return { sampleAdded, holding, rotatedTo, dev: bestDev };
+  return { sampleAdded, holding, rotatedTo, dev: bestDev, orderDrafts };
 }
