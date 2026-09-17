@@ -168,6 +168,7 @@ export async function runMultiRotation(
       holding = first;
       units = newUnits;
       rotatedTo = first;
+      orderDrafts.push({ source: "multi", symbol: first, side: "buy", quantity: newUnits, price: bp });
     }
   } else {
     // بررسی چرخش
@@ -203,6 +204,20 @@ export async function runMultiRotation(
           new_capital: newCapital,
           new_units: newUnits,
           dev_pct: maxDev * 100,
+        });
+        orderDrafts.push({
+          source: "multi",
+          symbol: holding,
+          side: "sell",
+          quantity: units,
+          price: sellPrice,
+        });
+        orderDrafts.push({
+          source: "multi",
+          symbol: target,
+          side: "buy",
+          quantity: newUnits,
+          price: buyPrice,
         });
         holding = target;
         units = newUnits;
