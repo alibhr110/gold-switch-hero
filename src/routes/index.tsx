@@ -8,6 +8,7 @@ import { isIranHoliday } from "@/lib/market-holidays";
 import { PairCharts } from "@/components/PairCharts";
 import { PairStatement } from "@/components/PairStatement";
 import { MultiFundCard } from "@/components/MultiFundCard";
+import { UnitProfitChart, type UnitProfitPoint } from "@/components/UnitProfitChart";
 import { exportTradesToExcel } from "@/lib/export-trades";
 
 const BAND_OPTIONS: number[] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.75, 1, 1.5, 2, 3];
@@ -509,6 +510,37 @@ function PairCard({
     return { lastRatio, ma, dev, sig, value, pnl, pnlPct, eqA, eqGrowth };
   }, [pair, state, samples, quoteA, quoteB, bandPct]);
 
+  const unitProfitPoints = useMemo<UnitProfitPoint[]>(() => {
+    if (!state || !(Number(state.start_units_a) > 0)) return [];
+    const orderedTrades = [...trades].sort(
+      (a, b) => new Date(a.t).getTime() - new Date(b.t).getTime(),
+    );
+    let tradeIndex = 0;
+    let holding: string | null = null;
+    let units = 0;
+    let cash = Number(pair.start_capital);
+
+    return [...samples]
+      .sort((a, b) => new Date(a.t).getTime() - new Date(b.t).getTime())
+      .map((sample) => {
+        const sampleTime = new Date(sample.t).getTime();
+        while (
+          tradeIndex < orderedTrades.length &&
+          new Date(orderedTrades[tradeIndex]?.t ?? 0).getTime() <= sampleTime
+        ) {
+          const trade = orderedTrades[tradeIndex];
+          if (!trade) break;
+          holding = trade.to_side;
+          units = Number(trade.new_units);
+          cash = Number(trade.new_capital);
+          tradeIndex += 1;
+        }
+        const value = holding === "A" ? units * sample.a : holding === "B" ? units * sample.b : cash;
+        return { t: sample.t, equivalentUnits: value / sample.a };
+      })
+      .filter((point) => Number.isFinite(point.equivalentUnits) && point.equivalentUnits > 0);
+  }, [pair.start_capital, samples, state, trades]);
+
   if (!state || !info) {
     return (
       <div className="rounded-lg border border-border bg-card p-4">
@@ -627,6 +659,12 @@ function PairCard({
           />
         </div>
       </details>
+
+      <UnitProfitChart
+        points={unitProfitPoints}
+        startUnits={Number(state.start_units_a)}
+        referenceSymbol={pair.symbol_a}
+      />
 
       <details className="text-xs">
         <summary className="cursor-pointer text-muted-foreground hover:text-foreground">

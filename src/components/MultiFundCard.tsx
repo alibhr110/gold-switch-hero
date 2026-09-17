@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import * as XLSX from "xlsx";
+import { UnitProfitChart, type UnitProfitPoint } from "@/components/UnitProfitChart";
 
 const BAND_OPTIONS: number[] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.75, 1, 1.5, 2, 3];
 
@@ -132,6 +133,54 @@ export function MultiFundCard({
 
   const totalFees = trades.reduce((a, t) => a + Number(t.commission), 0);
 
+  const unitProfitPoints = useMemo<UnitProfitPoint[]>(() => {
+    if (!(Number(state.start_units_ref) > 0)) return [];
+    const timestamps = Array.from(
+      new Set(Object.values(fundSeries).flatMap((series) => series.map((point) => point.t))),
+    ).sort((a, b) => new Date(a).getTime() - new Date(b).getTime());
+    const pricesByFund = new Map<string, Map<number, number>>();
+    for (const fund of funds) {
+      pricesByFund.set(
+        fund,
+        new Map((fundSeries[fund] ?? []).map((point) => [new Date(point.t).getTime(), point.price])),
+      );
+    }
+    const orderedTrades = [...trades].sort(
+      (a, b) => new Date(a.t).getTime() - new Date(b.t).getTime(),
+    );
+    const lastPrice = new Map<string, number>();
+    let tradeIndex = 0;
+    let holding: string | null = null;
+    let units = 0;
+    let cash = Number(state.start_capital);
+    const points: UnitProfitPoint[] = [];
+
+    for (const t of timestamps) {
+      const time = new Date(t).getTime();
+      for (const fund of funds) {
+        const price = pricesByFund.get(fund)?.get(time);
+        if (price != null) lastPrice.set(fund, price);
+      }
+      while (
+        tradeIndex < orderedTrades.length &&
+        new Date(orderedTrades[tradeIndex]?.t ?? 0).getTime() <= time
+      ) {
+        const trade = orderedTrades[tradeIndex];
+        if (!trade) break;
+        holding = trade.to_fund;
+        units = Number(trade.new_units);
+        cash = Number(trade.new_capital);
+        tradeIndex += 1;
+      }
+      const refPrice = lastPrice.get(state.ref_symbol);
+      const holdingPrice = holding ? lastPrice.get(holding) : null;
+      if (!(refPrice && (!holding || holdingPrice))) continue;
+      const value = holding && holdingPrice ? units * holdingPrice : cash;
+      points.push({ t, equivalentUnits: value / refPrice });
+    }
+    return points;
+  }, [fundSeries, funds, state, trades]);
+
   const exportExcel = () => {
     const ordered = [...trades].sort(
       (a, b) => new Date(a.t).getTime() - new Date(b.t).getTime(),
@@ -260,6 +309,12 @@ export function MultiFundCard({
           ))}
         </div>
       </div>
+
+      <UnitProfitChart
+        points={unitProfitPoints}
+        startUnits={Number(state.start_units_ref)}
+        referenceSymbol={state.ref_symbol}
+      />
 
       <div className="overflow-x-auto">
         <table className="w-full text-right text-xs">
