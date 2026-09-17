@@ -14,6 +14,114 @@ export type Database = {
   }
   public: {
     Tables: {
+      bot_settings: {
+        Row: {
+          emergency_stop: boolean
+          id: string
+          live_enabled: boolean
+          max_order_value: number
+          max_orders_per_day: number
+          max_price_dev_pct: number
+          updated_at: string
+        }
+        Insert: {
+          emergency_stop?: boolean
+          id: string
+          live_enabled?: boolean
+          max_order_value?: number
+          max_orders_per_day?: number
+          max_price_dev_pct?: number
+          updated_at?: string
+        }
+        Update: {
+          emergency_stop?: boolean
+          id?: string
+          live_enabled?: boolean
+          max_order_value?: number
+          max_orders_per_day?: number
+          max_price_dev_pct?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      broker_orders: {
+        Row: {
+          broker_order_id: string | null
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: number
+          order_value: number
+          price: number
+          quantity: number
+          raw_response: Json | null
+          sent_at: string | null
+          side: string
+          source: string
+          status: string
+          symbol: string
+        }
+        Insert: {
+          broker_order_id?: string | null
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: number
+          order_value?: number
+          price: number
+          quantity: number
+          raw_response?: Json | null
+          sent_at?: string | null
+          side: string
+          source: string
+          status?: string
+          symbol: string
+        }
+        Update: {
+          broker_order_id?: string | null
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: number
+          order_value?: number
+          price?: number
+          quantity?: number
+          raw_response?: Json | null
+          sent_at?: string | null
+          side?: string
+          source?: string
+          status?: string
+          symbol?: string
+        }
+        Relationships: []
+      }
+      broker_session: {
+        Row: {
+          id: string
+          last_error: string | null
+          last_login_at: string | null
+          last_seen_at: string | null
+          logged_in: boolean
+          note: string | null
+        }
+        Insert: {
+          id: string
+          last_error?: string | null
+          last_login_at?: string | null
+          last_seen_at?: string | null
+          logged_in?: boolean
+          note?: string | null
+        }
+        Update: {
+          id?: string
+          last_error?: string | null
+          last_login_at?: string | null
+          last_seen_at?: string | null
+          logged_in?: boolean
+          note?: string | null
+        }
+        Relationships: []
+      }
       fund_samples: {
         Row: {
           id: number
