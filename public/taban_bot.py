@@ -3,127 +3,185 @@
 """
 ربات معامله‌گر اعتبار تابان
 ---------------------------
-۱) لاگین در سایت کارگزاری (با خواندن کپچا) و برداشتن tokenapi از کوکی
+۱) لاگین در online.etebartaban.ir با حل خودکار کپچا (مدل captcha_model.npz)
 ۲) گرفتن سفارش‌های در انتظار از داشبورد
 ۳) ثبت سفارش روی کارگزاری و گزارش نتیجه
 
-این فایل روی VPS ایرانی شما اجرا می‌شود. نام کاربری و رمز فقط همین‌جا می‌ماند.
+روی VPS ایرانی اجرا می‌شود. نام کاربری و رمز فقط همین‌جا می‌ماند.
+
+پیش‌نیاز:
+    pip install requests numpy pillow
+    فایل‌های کنار هم: taban_bot.py ، solve_captcha.py ، captcha_model.npz
 """
 
-import io
-import re
-import time
 import json
+import time
 import traceback
 
 import requests
+
+from solve_captcha import solve_with_confidence
 
 # ---------------------------------------------------------------- تنظیمات
 DASHBOARD = "https://gold-switch-hero.lovable.app"
 INGEST_TOKEN = "PUT-YOUR-INGEST-TOKEN-HERE"
 
-BROKER_BASE = "https://api.etebarrahnama.ir"          # ← آدرس پایه کارگزاری خودتان
-LOGIN_URL = BROKER_BASE + "/api/Account/Login"         # ← آدرس لاگین
-CAPTCHA_URL = BROKER_BASE + "/api/Account/Captcha"     # ← آدرس تصویر کپچا
-ORDER_URL = BROKER_BASE + "/api/Order/Post"            # ← آدرس ثبت سفارش
+BROKER = "etebartaban"
+ONLINE_ORIGIN = f"https://online.{BROKER}.ir"
+API_BASE = f"https://api2.{BROKER}.ir"
+AUTH_COOKIE_NAME = "AuthCookie_OnlineCookie"
+
+CAPTCHA_URL = f"{API_BASE}/Web/V1/Authenticate/GetCaptchaImage/Captcha"
+LOGIN_URL = f"{API_BASE}/Web/V2/Authenticate/Login"
+ORDER_URL = f"{API_BASE}/Web/V1/Order/Post"
+PORTFOLIO_URL = f"{API_BASE}/Web/V1/RealtimePortfolio/Get/RealtimePortfolio?GetJustHasRemain=true"
+REMAIN_URL = f"{API_BASE}/Web/V1/Accounting/Remain"
 
 USERNAME = "PUT-USERNAME"
 PASSWORD = "PUT-PASSWORD"
 
-POLL_SECONDS = 5          # فاصله بررسی سفارش‌های جدید
-HEARTBEAT_SECONDS = 60    # فاصله گزارش سلامت
-DRY_RUN = True            # تا وقتی True است سفارش واقعی ارسال نمی‌شود
+ORDER_SIDE_BUY = 65
+ORDER_SIDE_SELL = 86
+ORDER_VALIDITY_DAY = 74
+
+# نماد داشبورد  ←→  کد ISIN کارگزاری (از تب Network هنگام ثبت دستی سفارش برداشته می‌شود)
+ISIN_MAP = {
+    "مثقال": "",
+    "کهربا": "",
+    "طلا": "",
+    "عیار": "",
+    "جواهر": "",
+    "گنج": "",
+}
+
+POLL_SECONDS = 5           # فاصله بررسی سفارش‌های جدید
+HEARTBEAT_SECONDS = 60     # فاصله گزارش سلامت
+RELOGIN_SECONDS = 20 * 60  # لاگین دوباره پیشگیرانه
+MIN_CAPTCHA_CONFIDENCE = 0.45
+DRY_RUN = True             # تا وقتی True است سفارش واقعی ارسال نمی‌شود
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
 session = requests.Session()
-session.headers.update({"User-Agent": UA, "Accept": "application/json"})
-
 TOKEN = None
-LAST_LOGIN = 0
+LAST_LOGIN = 0.0
 
 
-# ------------------------------------------------------------- خواندن کپچا
-def solve_captcha(image_bytes: bytes) -> str:
-    """تشخیص ارقام کپچا. ابتدا tesseract؛ در صورت نیاز مدل آموزش‌دیده جایگزین شود."""
-    from PIL import Image, ImageOps, ImageFilter
-    import pytesseract
-
-    img = Image.open(io.BytesIO(image_bytes)).convert("L")
-    img = ImageOps.autocontrast(img)
-    img = img.resize((img.width * 3, img.height * 3), Image.LANCZOS)
-    img = img.filter(ImageFilter.MedianFilter(3))
-    img = img.point(lambda p: 255 if p > 140 else 0)
-    text = pytesseract.image_to_string(
-        img, config="--psm 7 -c tessedit_char_whitelist=0123456789"
-    )
-    return re.sub(r"\D", "", text)
+def _headers(json_body=False, auth=True):
+    h = {
+        "User-Agent": UA,
+        "Accept": "*/*",
+        "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
+        "Origin": ONLINE_ORIGIN,
+        "Referer": ONLINE_ORIGIN + "/",
+        "X-Requested-With": "XMLHttpRequest",
+    }
+    if json_body:
+        h["Content-Type"] = "application/json"
+    if auth and TOKEN:
+        h["Lstoken"] = TOKEN
+    return h
 
 
 # ------------------------------------------------------------------ لاگین
-def login() -> bool:
-    """لاگین و برداشتن tokenapi از کوکی یا بدنه پاسخ."""
-    global TOKEN, LAST_LOGIN
-    for attempt in range(6):
-        try:
-            cap = session.get(CAPTCHA_URL, timeout=20)
-            cap.raise_for_status()
-            # بعضی پیاده‌سازی‌ها کپچا را به‌صورت base64 در JSON می‌دهند
-            if cap.headers.get("content-type", "").startswith("application/json"):
-                body = cap.json()
-                import base64
-                raw = base64.b64decode(re.sub(r"^data:.*?,", "", body.get("image", "")))
-                captcha_key = body.get("key")
-            else:
-                raw = cap.content
-                captcha_key = None
+def _get_captcha():
+    """خروجی: (captcha_key یا None, بایت‌های تصویر)"""
+    res = session.get(CAPTCHA_URL, headers=_headers(auth=False), timeout=20)
+    res.raise_for_status()
+    if "image" in res.headers.get("Content-Type", ""):
+        key = (res.headers.get("Captcha-Key") or res.headers.get("CaptchaKey")
+               or session.cookies.get("CaptchaKey"))
+        return key, res.content
 
-            code = solve_captcha(raw)
-            if not code:
+    import base64
+    data = res.json()
+    inner = data.get("Data", data)
+    key = inner.get("CaptchaKey") if isinstance(inner, dict) else None
+    image_b64 = None
+    for k in ("CaptchaImage", "Image", "Base64Image", "ImageBase64", "CaptchaImageBase64"):
+        v = inner.get(k) if isinstance(inner, dict) else None
+        if isinstance(v, str) and len(v) > 100:
+            image_b64 = v
+            break
+    if image_b64 is None:
+        raise RuntimeError("ساختار پاسخ کپچا شناخته نشد: " + json.dumps(data, ensure_ascii=False)[:300])
+    return key, base64.b64decode(image_b64.split(",")[-1])
+
+
+def _decode_token(raw):
+    if raw is None:
+        return None
+    token = str(raw).strip()
+    if token.startswith('"') and token.endswith('"'):
+        try:
+            token = json.loads(token)
+        except json.JSONDecodeError:
+            token = token.strip('"')
+    return token
+
+
+def login(max_attempts=8):
+    """لاگین با حل کپچا. کوکی AuthCookie_OnlineCookie در session می‌ماند."""
+    global TOKEN, LAST_LOGIN
+    last_error = None
+    for attempt in range(1, max_attempts + 1):
+        try:
+            key, image = _get_captcha()
+            code, conf = solve_with_confidence(image)
+            if conf < MIN_CAPTCHA_CONFIDENCE or len(code) != 4:
+                print(f"[login] کپچای کم‌اطمینان ({code}, {conf:.2f}) — تصویر جدید")
                 continue
 
-            payload = {"username": USERNAME, "password": PASSWORD, "captcha": code}
-            if captcha_key:
-                payload["captchaKey"] = captcha_key
+            payload = {"UserName": USERNAME, "Password": PASSWORD, "Captcha": code}
+            if key:
+                payload["CaptchaKey"] = key
 
-            res = session.post(LOGIN_URL, json=payload, timeout=25)
-            token = session.cookies.get("tokenapi")
-            if not token:
-                try:
-                    data = res.json()
-                    token = data.get("tokenapi") or data.get("token")
-                except Exception:
-                    token = None
+            res = session.post(LOGIN_URL, data=json.dumps(payload),
+                               headers=_headers(json_body=True, auth=False), timeout=25)
+            try:
+                data = res.json()
+            except ValueError:
+                last_error = res.text[:300]
+                print(f"[login] پاسخ JSON نبود: {last_error}")
+                continue
 
-            if token:
+            token = _decode_token((data.get("Data") or {}).get("Token"))
+            if data.get("IsSuccessfull") and token:
                 TOKEN = token
                 LAST_LOGIN = time.time()
-                session.headers["Authorization"] = "BasicAuthentication " + token
-                print("[login] ok")
+                print(f"[login] ok (تلاش {attempt}، کپچا {code})")
                 return True
 
-            print(f"[login] failed ({attempt + 1}): {res.status_code} {res.text[:200]}")
+            last_error = json.dumps(data, ensure_ascii=False)[:300]
+            print(f"[login] ناموفق (تلاش {attempt}): {last_error}")
         except Exception as exc:
-            print("[login] error:", exc)
-        time.sleep(3)
+            last_error = str(exc)
+            print("[login] خطا:", exc)
+        time.sleep(2)
+
+    TOKEN = None
+    print("[login] شکست نهایی:", last_error)
     return False
+
+
+def ensure_login():
+    if TOKEN is None or time.time() - LAST_LOGIN > RELOGIN_SECONDS:
+        return login()
+    return True
 
 
 # ------------------------------------------------------------- داشبورد API
 def dash_get(path):
-    return session.get(
-        DASHBOARD + path, headers={"X-Ingest-Token": INGEST_TOKEN}, timeout=25
-    )
+    return requests.get(DASHBOARD + path,
+                        headers={"X-Ingest-Token": INGEST_TOKEN, "User-Agent": UA}, timeout=25)
 
 
 def dash_post(path, body):
-    return session.post(
-        DASHBOARD + path,
-        headers={"X-Ingest-Token": INGEST_TOKEN, "Content-Type": "application/json"},
-        data=json.dumps(body),
-        timeout=25,
-    )
+    return requests.post(DASHBOARD + path,
+                         headers={"X-Ingest-Token": INGEST_TOKEN, "User-Agent": UA,
+                                  "Content-Type": "application/json"},
+                         data=json.dumps(body), timeout=25)
 
 
 def heartbeat(logged_in, error=None, note=None, fresh=False):
@@ -146,7 +204,11 @@ def report(order_id, status, broker_order_id=None, error=None, raw=None):
 
 # ------------------------------------------------------------- ثبت سفارش
 def place_order(order, quotes, max_dev_pct):
-    """قبل از ارسال، قیمت با قیمت لحظه‌ای مقایسه می‌شود."""
+    isin = ISIN_MAP.get(order["symbol"], "").strip()
+    if not isin:
+        return None, f"کد ISIN برای نماد {order['symbol']} تنظیم نشده است"
+
+    # مقایسه قیمت سفارش با قیمت لحظه‌ای
     live = next((q for q in quotes if q["symbol"] == order["symbol"]), None)
     ref = None
     if live:
@@ -155,37 +217,50 @@ def place_order(order, quotes, max_dev_pct):
     if ref:
         dev = abs(float(order["price"]) / float(ref) - 1) * 100
         if dev > float(max_dev_pct):
-            return None, f"price deviation {dev:.2f}% > {max_dev_pct}%"
+            return None, f"انحراف قیمت {dev:.2f}% بیشتر از {max_dev_pct}%"
 
     payload = {
-        # ← این بدنه را با چیزی که در تب Network دیده‌اید تطبیق دهید
-        "symbolName": order["symbol"],
-        "price": int(float(order["price"])),
-        "quantity": int(float(order["quantity"])),
-        "side": 1 if order["side"] == "buy" else 2,
-        "validity": "Day",
+        "isin": isin,
+        "orderPrice": int(round(float(order["price"]))),
+        "orderCount": int(float(order["quantity"])),
+        "orderSide": ORDER_SIDE_BUY if order["side"] == "buy" else ORDER_SIDE_SELL,
+        "orderValidity": ORDER_VALIDITY_DAY,
+        "orderValiditydate": None,
+        "orderId": 0,
+        "minimumQuantity": 0,
+        "maxShow": 0,
+        "shortSellIsEnabled": False,
+        "shortSellIncentivePercent": 0,
+        "FinancialProviderId": 1,
+        "IsSymbolCautionAgreement": False,
+        "CautionAgreementSelected": False,
+        "IsSymbolSepahAgreement": False,
+        "SepahAgreementSelected": False,
     }
+
     if DRY_RUN:
-        print("[dry-run] would send:", payload)
+        print("[dry-run] ارسال نشد:", json.dumps(payload, ensure_ascii=False))
         return "DRY-RUN", None
 
-    res = session.post(ORDER_URL, json=payload, timeout=25)
-    if res.status_code == 401:
-        raise PermissionError("token expired")
+    res = session.post(ORDER_URL, data=json.dumps(payload),
+                       headers=_headers(json_body=True), timeout=25)
+    if res.status_code in (401, 403):
+        raise PermissionError("نشست منقضی شده")
     try:
         data = res.json()
-    except Exception:
-        data = {"text": res.text[:500]}
-    if res.status_code >= 400:
+    except ValueError:
+        return None, f"HTTP {res.status_code}: {res.text[:300]}"
+    if res.status_code >= 400 or data.get("IsSuccessfull") is False:
         return None, f"HTTP {res.status_code}: {json.dumps(data, ensure_ascii=False)[:300]}"
-    return str(data.get("orderId") or data.get("id") or "ok"), None
+    inner = data.get("Data") or {}
+    return str(inner.get("OrderId") or inner.get("Id") or data.get("Data") or "ok"), None
 
 
 # ----------------------------------------------------------------- حلقه
 def main():
-    last_beat = 0
-    if not login():
-        heartbeat(False, error="login failed")
+    last_beat = 0.0
+    ok = login()
+    heartbeat(ok, error=None if ok else "login failed", fresh=ok)
 
     while True:
         try:
@@ -194,10 +269,16 @@ def main():
                 print("[pending]", res.status_code, res.text[:200])
                 time.sleep(POLL_SECONDS)
                 continue
+
             body = res.json()
             orders = body.get("orders", [])
             quotes = body.get("quotes", [])
             max_dev = body.get("maxPriceDevPct", 1)
+
+            if orders and not ensure_login():
+                heartbeat(False, error="login failed")
+                time.sleep(POLL_SECONDS)
+                continue
 
             for order in orders:
                 report(order["id"], "sent")
@@ -208,7 +289,7 @@ def main():
                         heartbeat(True, fresh=True)
                         broker_id, err = place_order(order, quotes, max_dev)
                     else:
-                        broker_id, err = None, "re-login failed"
+                        broker_id, err = None, "لاگین دوباره ناموفق"
                 if err:
                     print("[order] failed:", err)
                     report(order["id"], "failed", error=err)
