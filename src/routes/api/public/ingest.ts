@@ -304,14 +304,23 @@ export const Route = createFileRoute("/api/public/ingest")({
         }
 
         const { runMultiRotation } = await import("@/lib/multi-rotation.server");
-        let multi: unknown = null;
+        let multi: any = null;
         try {
           multi = await runMultiRotation(supabaseAdmin, priceMap, norm, now);
+          if (multi?.orderDrafts?.length) orderDrafts.push(...multi.orderDrafts);
         } catch (e) {
           multi = { error: e instanceof Error ? e.message : String(e) };
         }
 
-        return json(200, { ok: true, at: nowIso, results, multi });
+        // صف کردن سفارش‌های واقعی برای ربات (در صورت روشن بودن معامله زنده)
+        let bot: unknown = null;
+        try {
+          bot = await queueOrders(supabaseAdmin, botSettings, orderDrafts, now);
+        } catch (e) {
+          bot = { error: e instanceof Error ? e.message : String(e) };
+        }
+
+        return json(200, { ok: true, at: nowIso, results, multi, bot });
       },
     },
   },
