@@ -140,6 +140,16 @@ export const Route = createFileRoute("/api/public/ingest")({
 
         const results: any[] = [];
 
+        const { loadBotSettings, queueOrders } = await import("@/lib/broker-orders.server");
+        const botSettings = await loadBotSettings(supabaseAdmin);
+        const orderDrafts: {
+          source: string;
+          symbol: string;
+          side: "buy" | "sell";
+          quantity: number;
+          price: number;
+        }[] = [];
+
         for (const p of pairs ?? []) {
           const qa = priceMap.get(norm(p.symbol_a));
           const qb = priceMap.get(norm(p.symbol_b));
