@@ -16,6 +16,7 @@ import { Route as ApiPublicIngestRouteImport } from './routes/api/public/ingest'
 import { Route as ApiPublicOrdersReportRouteImport } from './routes/api/public/orders/report'
 import { Route as ApiPublicOrdersPendingRouteImport } from './routes/api/public/orders/pending'
 import { Route as ApiPublicBotHeartbeatRouteImport } from './routes/api/public/bot/heartbeat'
+import { Route as ApiPublicAccountsCredentialsRouteImport } from './routes/api/public/accounts/credentials'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -51,11 +52,18 @@ const ApiPublicBotHeartbeatRoute = ApiPublicBotHeartbeatRouteImport.update({
   path: '/api/public/bot/heartbeat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAccountsCredentialsRoute =
+  ApiPublicAccountsCredentialsRouteImport.update({
+    id: '/api/public/accounts/credentials',
+    path: '/api/public/accounts/credentials',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
+  '/api/public/accounts/credentials': typeof ApiPublicAccountsCredentialsRoute
   '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
   '/api/public/orders/pending': typeof ApiPublicOrdersPendingRoute
   '/api/public/orders/report': typeof ApiPublicOrdersReportRoute
@@ -64,6 +72,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
+  '/api/public/accounts/credentials': typeof ApiPublicAccountsCredentialsRoute
   '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
   '/api/public/orders/pending': typeof ApiPublicOrdersPendingRoute
   '/api/public/orders/report': typeof ApiPublicOrdersReportRoute
@@ -74,6 +83,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
+  '/api/public/accounts/credentials': typeof ApiPublicAccountsCredentialsRoute
   '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
   '/api/public/orders/pending': typeof ApiPublicOrdersPendingRoute
   '/api/public/orders/report': typeof ApiPublicOrdersReportRoute
@@ -84,6 +94,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/api/public/ingest'
+    | '/api/public/accounts/credentials'
     | '/api/public/bot/heartbeat'
     | '/api/public/orders/pending'
     | '/api/public/orders/report'
@@ -92,6 +103,7 @@ export interface FileRouteTypes {
     | '/'
     | '/dashboard'
     | '/api/public/ingest'
+    | '/api/public/accounts/credentials'
     | '/api/public/bot/heartbeat'
     | '/api/public/orders/pending'
     | '/api/public/orders/report'
@@ -101,6 +113,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/_authenticated/dashboard'
     | '/api/public/ingest'
+    | '/api/public/accounts/credentials'
     | '/api/public/bot/heartbeat'
     | '/api/public/orders/pending'
     | '/api/public/orders/report'
@@ -110,6 +123,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ApiPublicIngestRoute: typeof ApiPublicIngestRoute
+  ApiPublicAccountsCredentialsRoute: typeof ApiPublicAccountsCredentialsRoute
   ApiPublicBotHeartbeatRoute: typeof ApiPublicBotHeartbeatRoute
   ApiPublicOrdersPendingRoute: typeof ApiPublicOrdersPendingRoute
   ApiPublicOrdersReportRoute: typeof ApiPublicOrdersReportRoute
@@ -166,6 +180,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBotHeartbeatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/accounts/credentials': {
+      id: '/api/public/accounts/credentials'
+      path: '/api/public/accounts/credentials'
+      fullPath: '/api/public/accounts/credentials'
+      preLoaderRoute: typeof ApiPublicAccountsCredentialsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -184,6 +205,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ApiPublicIngestRoute: ApiPublicIngestRoute,
+  ApiPublicAccountsCredentialsRoute: ApiPublicAccountsCredentialsRoute,
   ApiPublicBotHeartbeatRoute: ApiPublicBotHeartbeatRoute,
   ApiPublicOrdersPendingRoute: ApiPublicOrdersPendingRoute,
   ApiPublicOrdersReportRoute: ApiPublicOrdersReportRoute,
