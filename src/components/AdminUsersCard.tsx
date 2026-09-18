@@ -29,9 +29,8 @@ export function AdminUsersCard() {
     setMsg(null);
     const { error } = await supabase.auth.updateUser({
       password: pwd,
-      // @ts-expect-error current_password پشتیبانی می‌شود ولی در تایپ‌ها نیست
       current_password: curPwd,
-    });
+    } as Parameters<typeof supabase.auth.updateUser>[0]);
     setBusy(false);
     setMsg(error ? error.message : "رمز عبور تغییر کرد.");
     if (!error) {

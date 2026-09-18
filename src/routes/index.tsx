@@ -56,8 +56,23 @@ function LoginPage() {
       setError(res.error.message);
       return;
     }
+    if (mode === "up") {
+      setError("درخواست شما ثبت شد؛ پس از تأیید مدیر می‌توانید وارد شوید.");
+      setMode("in");
+      return;
+    }
     if (res.data.session) navigate({ to: "/dashboard" });
-    else setError("حساب ساخته شد؛ حالا وارد شوید.");
+  };
+
+  const forgot = async () => {
+    if (!email) {
+      setError("ابتدا ایمیل را وارد کنید.");
+      return;
+    }
+    const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setError(err ? err.message : "لینک بازیابی رمز به ایمیل شما ارسال شد.");
   };
 
   return (
