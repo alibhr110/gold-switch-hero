@@ -9,16 +9,29 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as ApiPublicIngestRouteImport } from './routes/api/public/ingest'
 import { Route as ApiPublicOrdersReportRouteImport } from './routes/api/public/orders/report'
 import { Route as ApiPublicOrdersPendingRouteImport } from './routes/api/public/orders/pending'
 import { Route as ApiPublicBotHeartbeatRouteImport } from './routes/api/public/bot/heartbeat'
+import { Route as ApiPublicAccountsReportRouteImport } from './routes/api/public/accounts/report'
+import { Route as ApiPublicAccountsCredentialsRouteImport } from './routes/api/public/accounts/credentials'
 
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ApiPublicIngestRoute = ApiPublicIngestRouteImport.update({
   id: '/api/public/ingest',
@@ -40,17 +53,34 @@ const ApiPublicBotHeartbeatRoute = ApiPublicBotHeartbeatRouteImport.update({
   path: '/api/public/bot/heartbeat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicAccountsReportRoute = ApiPublicAccountsReportRouteImport.update({
+  id: '/api/public/accounts/report',
+  path: '/api/public/accounts/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAccountsCredentialsRoute =
+  ApiPublicAccountsCredentialsRouteImport.update({
+    id: '/api/public/accounts/credentials',
+    path: '/api/public/accounts/credentials',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
+  '/api/public/accounts/credentials': typeof ApiPublicAccountsCredentialsRoute
+  '/api/public/accounts/report': typeof ApiPublicAccountsReportRoute
   '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
   '/api/public/orders/pending': typeof ApiPublicOrdersPendingRoute
   '/api/public/orders/report': typeof ApiPublicOrdersReportRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
+  '/api/public/accounts/credentials': typeof ApiPublicAccountsCredentialsRoute
+  '/api/public/accounts/report': typeof ApiPublicAccountsReportRoute
   '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
   '/api/public/orders/pending': typeof ApiPublicOrdersPendingRoute
   '/api/public/orders/report': typeof ApiPublicOrdersReportRoute
@@ -58,7 +88,11 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
+  '/api/public/accounts/credentials': typeof ApiPublicAccountsCredentialsRoute
+  '/api/public/accounts/report': typeof ApiPublicAccountsReportRoute
   '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
   '/api/public/orders/pending': typeof ApiPublicOrdersPendingRoute
   '/api/public/orders/report': typeof ApiPublicOrdersReportRoute
@@ -67,21 +101,31 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/dashboard'
     | '/api/public/ingest'
+    | '/api/public/accounts/credentials'
+    | '/api/public/accounts/report'
     | '/api/public/bot/heartbeat'
     | '/api/public/orders/pending'
     | '/api/public/orders/report'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/dashboard'
     | '/api/public/ingest'
+    | '/api/public/accounts/credentials'
+    | '/api/public/accounts/report'
     | '/api/public/bot/heartbeat'
     | '/api/public/orders/pending'
     | '/api/public/orders/report'
   id:
     | '__root__'
     | '/'
+    | '/_authenticated'
+    | '/_authenticated/dashboard'
     | '/api/public/ingest'
+    | '/api/public/accounts/credentials'
+    | '/api/public/accounts/report'
     | '/api/public/bot/heartbeat'
     | '/api/public/orders/pending'
     | '/api/public/orders/report'
@@ -89,7 +133,10 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   ApiPublicIngestRoute: typeof ApiPublicIngestRoute
+  ApiPublicAccountsCredentialsRoute: typeof ApiPublicAccountsCredentialsRoute
+  ApiPublicAccountsReportRoute: typeof ApiPublicAccountsReportRoute
   ApiPublicBotHeartbeatRoute: typeof ApiPublicBotHeartbeatRoute
   ApiPublicOrdersPendingRoute: typeof ApiPublicOrdersPendingRoute
   ApiPublicOrdersReportRoute: typeof ApiPublicOrdersReportRoute
@@ -97,12 +144,26 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/ingest': {
       id: '/api/public/ingest'
@@ -132,12 +193,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicBotHeartbeatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/accounts/report': {
+      id: '/api/public/accounts/report'
+      path: '/api/public/accounts/report'
+      fullPath: '/api/public/accounts/report'
+      preLoaderRoute: typeof ApiPublicAccountsReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/accounts/credentials': {
+      id: '/api/public/accounts/credentials'
+      path: '/api/public/accounts/credentials'
+      fullPath: '/api/public/accounts/credentials'
+      preLoaderRoute: typeof ApiPublicAccountsCredentialsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   ApiPublicIngestRoute: ApiPublicIngestRoute,
+  ApiPublicAccountsCredentialsRoute: ApiPublicAccountsCredentialsRoute,
+  ApiPublicAccountsReportRoute: ApiPublicAccountsReportRoute,
   ApiPublicBotHeartbeatRoute: ApiPublicBotHeartbeatRoute,
   ApiPublicOrdersPendingRoute: ApiPublicOrdersPendingRoute,
   ApiPublicOrdersReportRoute: ApiPublicOrdersReportRoute,
