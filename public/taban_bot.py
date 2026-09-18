@@ -146,16 +146,34 @@ def _get_captcha():
     import base64
     data = res.json()
     inner = data.get("Data", data)
-    key = inner.get("CaptchaKey") if isinstance(inner, dict) else None
+    if not isinstance(inner, dict):
+        raise RuntimeError("ساختار پاسخ کپچا شناخته نشد: " + json.dumps(data, ensure_ascii=False)[:300])
+
+    # کلید کپچا: هر فیلدی که در نامش Key یا Id باشد
+    key = None
+    for k, v in inner.items():
+        if isinstance(v, (str, int)) and ("key" in k.lower() or k.lower().endswith("id")):
+            key = str(v)
+            break
+
+    # تصویر: هر رشته طولانی که base64 معتبر باشد (معمولاً فیلد Captcha)
     image_b64 = None
-    for k in ("CaptchaImage", "Image", "Base64Image", "ImageBase64", "CaptchaImageBase64"):
-        v = inner.get(k) if isinstance(inner, dict) else None
+    for k in ("Captcha", "CaptchaImage", "Image", "Base64Image", "ImageBase64", "CaptchaImageBase64"):
+        v = inner.get(k)
         if isinstance(v, str) and len(v) > 100:
             image_b64 = v
             break
     if image_b64 is None:
+        for v in inner.values():
+            if isinstance(v, str) and len(v) > 100:
+                image_b64 = v
+                break
+    if image_b64 is None:
         raise RuntimeError("ساختار پاسخ کپچا شناخته نشد: " + json.dumps(data, ensure_ascii=False)[:300])
-    return key, base64.b64decode(image_b64.split(",")[-1])
+
+    raw = image_b64.split(",")[-1].strip()
+    raw += "=" * (-len(raw) % 4)
+    return key, base64.b64decode(raw)
 
 
 def _decode_token(raw):
