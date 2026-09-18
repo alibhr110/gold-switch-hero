@@ -102,7 +102,8 @@ export function TradingBotCard({
   const seenAgeMin = session?.last_seen_at
     ? Math.round((Date.now() - new Date(session.last_seen_at).getTime()) / 60000)
     : null;
-  const botAlive = seenAgeMin != null && seenAgeMin < 10;
+  // ربات هر ۶۰ ثانیه heartbeat می‌فرستد؛ اگر بیش از ۳ دقیقه خبری نبود آفلاین است
+  const botAlive = seenAgeMin != null && seenAgeMin < 3;
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
