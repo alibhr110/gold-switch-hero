@@ -161,6 +161,12 @@ function Dashboard() {
 
       <main className="mx-auto max-w-7xl px-4 py-6 space-y-6">
         <IngestSetupCard />
+        <AccountsCard />
+        <ManualOrdersCard
+          orders={(data?.pendingApproval ?? []) as never}
+          onDone={() => refetch()}
+        />
+        <StrategiesCard />
         <TradingBotCard
           settings={(data?.botSettings ?? null) as never}
           orders={(data?.brokerOrders ?? []) as never}
