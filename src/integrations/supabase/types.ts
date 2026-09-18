@@ -44,13 +44,68 @@ export type Database = {
         }
         Relationships: []
       }
+      broker_accounts: {
+        Row: {
+          active: boolean
+          balance: number
+          created_at: string
+          id: string
+          label: string
+          last_error: string | null
+          last_login_at: string | null
+          last_seen_at: string | null
+          logged_in: boolean
+          password_enc: string
+          portfolio: Json
+          tradeable_balance: number
+          updated_at: string
+          username: string
+        }
+        Insert: {
+          active?: boolean
+          balance?: number
+          created_at?: string
+          id?: string
+          label: string
+          last_error?: string | null
+          last_login_at?: string | null
+          last_seen_at?: string | null
+          logged_in?: boolean
+          password_enc: string
+          portfolio?: Json
+          tradeable_balance?: number
+          updated_at?: string
+          username: string
+        }
+        Update: {
+          active?: boolean
+          balance?: number
+          created_at?: string
+          id?: string
+          label?: string
+          last_error?: string | null
+          last_login_at?: string | null
+          last_seen_at?: string | null
+          logged_in?: boolean
+          password_enc?: string
+          portfolio?: Json
+          tradeable_balance?: number
+          updated_at?: string
+          username?: string
+        }
+        Relationships: []
+      }
       broker_orders: {
         Row: {
+          account_id: string | null
+          approved_at: string | null
           broker_order_id: string | null
           created_at: string
           error: string | null
           finished_at: string | null
           id: number
+          level_index: number
+          needs_approval: boolean
           order_value: number
           price: number
           quantity: number
@@ -59,14 +114,19 @@ export type Database = {
           side: string
           source: string
           status: string
+          strategy_id: string | null
           symbol: string
         }
         Insert: {
+          account_id?: string | null
+          approved_at?: string | null
           broker_order_id?: string | null
           created_at?: string
           error?: string | null
           finished_at?: string | null
           id?: number
+          level_index?: number
+          needs_approval?: boolean
           order_value?: number
           price: number
           quantity: number
@@ -75,14 +135,19 @@ export type Database = {
           side: string
           source: string
           status?: string
+          strategy_id?: string | null
           symbol: string
         }
         Update: {
+          account_id?: string | null
+          approved_at?: string | null
           broker_order_id?: string | null
           created_at?: string
           error?: string | null
           finished_at?: string | null
           id?: number
+          level_index?: number
+          needs_approval?: boolean
           order_value?: number
           price?: number
           quantity?: number
@@ -91,6 +156,7 @@ export type Database = {
           side?: string
           source?: string
           status?: string
+          strategy_id?: string | null
           symbol?: string
         }
         Relationships: []
@@ -122,6 +188,44 @@ export type Database = {
         }
         Relationships: []
       }
+      capital_flows: {
+        Row: {
+          amount: number
+          id: number
+          note: string | null
+          strategy_id: string
+          t: string
+          value_after: number | null
+          value_before: number | null
+        }
+        Insert: {
+          amount: number
+          id?: number
+          note?: string | null
+          strategy_id: string
+          t?: string
+          value_after?: number | null
+          value_before?: number | null
+        }
+        Update: {
+          amount?: number
+          id?: number
+          note?: string | null
+          strategy_id?: string
+          t?: string
+          value_after?: number | null
+          value_before?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "capital_flows_strategy_id_fkey"
+            columns: ["strategy_id"]
+            isOneToOne: false
+            referencedRelation: "strategies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fund_samples: {
         Row: {
           id: number
@@ -140,6 +244,24 @@ export type Database = {
           price?: number
           symbol?: string
           t?: string
+        }
+        Relationships: []
+      }
+      isin_cache: {
+        Row: {
+          isin: string
+          symbol: string
+          updated_at: string
+        }
+        Insert: {
+          isin: string
+          symbol: string
+          updated_at?: string
+        }
+        Update: {
+          isin?: string
+          symbol?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -380,6 +502,118 @@ export type Database = {
           },
         ]
       }
+      strategies: {
+        Row: {
+          account_id: string | null
+          allocated_capital: number
+          allocation_mode: string
+          band_pct: number
+          cash_capital: number
+          created_at: string
+          enabled: boolean
+          fee_pct: number
+          funds: string[]
+          holding: string | null
+          id: string
+          kind: string
+          ma_window: number
+          mode: string
+          name: string
+          ref_symbol: string | null
+          reserved_capital: number
+          sample_interval_sec: number
+          seed_assets: Json
+          units: number
+          updated_at: string
+          use_bid_ask: boolean
+        }
+        Insert: {
+          account_id?: string | null
+          allocated_capital?: number
+          allocation_mode?: string
+          band_pct?: number
+          cash_capital?: number
+          created_at?: string
+          enabled?: boolean
+          fee_pct?: number
+          funds?: string[]
+          holding?: string | null
+          id?: string
+          kind?: string
+          ma_window?: number
+          mode?: string
+          name: string
+          ref_symbol?: string | null
+          reserved_capital?: number
+          sample_interval_sec?: number
+          seed_assets?: Json
+          units?: number
+          updated_at?: string
+          use_bid_ask?: boolean
+        }
+        Update: {
+          account_id?: string | null
+          allocated_capital?: number
+          allocation_mode?: string
+          band_pct?: number
+          cash_capital?: number
+          created_at?: string
+          enabled?: boolean
+          fee_pct?: number
+          funds?: string[]
+          holding?: string | null
+          id?: string
+          kind?: string
+          ma_window?: number
+          mode?: string
+          name?: string
+          ref_symbol?: string | null
+          reserved_capital?: number
+          sample_interval_sec?: number
+          seed_assets?: Json
+          units?: number
+          updated_at?: string
+          use_bid_ask?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strategies_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "broker_accounts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strategy_valuations: {
+        Row: {
+          id: number
+          strategy_id: string
+          t: string
+          value: number
+        }
+        Insert: {
+          id?: number
+          strategy_id: string
+          t?: string
+          value: number
+        }
+        Update: {
+          id?: number
+          strategy_id?: string
+          t?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strategy_valuations_strategy_id_fkey"
+            columns: ["strategy_id"]
+            isOneToOne: false
+            referencedRelation: "strategies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       symbol_quotes: {
         Row: {
           ask: number | null
@@ -462,7 +696,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      release_strategy_capital: {
+        Args: { _amount: number; _strategy_id: string }
+        Returns: undefined
+      }
+      reserve_strategy_capital: {
+        Args: { _amount: number; _strategy_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
