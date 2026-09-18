@@ -158,6 +158,16 @@ function Dashboard() {
               آخرین به‌روزرسانی:{" "}
               {lastFetchTime ? fmtTime(new Date(lastFetchTime).toISOString()) : "—"}
             </div>
+            <button
+              onClick={async () => {
+                const { supabase } = await import("@/integrations/supabase/client");
+                await supabase.auth.signOut();
+                window.location.href = "/";
+              }}
+              className="text-xs underline text-muted-foreground"
+            >
+              خروج از حساب
+            </button>
           </div>
         </div>
       </header>
