@@ -102,7 +102,8 @@ export function TradingBotCard({
   const seenAgeMin = session?.last_seen_at
     ? Math.round((Date.now() - new Date(session.last_seen_at).getTime()) / 60000)
     : null;
-  const botAlive = seenAgeMin != null && seenAgeMin < 10;
+  // ربات هر ۶۰ ثانیه heartbeat می‌فرستد؛ اگر بیش از ۳ دقیقه خبری نبود آفلاین است
+  const botAlive = seenAgeMin != null && seenAgeMin < 3;
 
   return (
     <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
@@ -194,7 +195,10 @@ export function TradingBotCard({
       </div>
 
       <div className="mb-4 grid gap-2 text-xs text-muted-foreground sm:grid-cols-3">
-        <div>آخرین ارتباط ربات: {fmtTime(session?.last_seen_at ?? null)}</div>
+        <div>
+          آخرین ارتباط ربات: {fmtTime(session?.last_seen_at ?? null)}
+          {seenAgeMin != null ? ` (${fmt(seenAgeMin)} دقیقه پیش)` : ""}
+        </div>
         <div>آخرین لاگین موفق: {fmtTime(session?.last_login_at ?? null)}</div>
         <div>سفارش‌های در انتظار: {fmt(pendingCount)}</div>
       </div>
