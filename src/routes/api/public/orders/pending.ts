@@ -37,6 +37,7 @@ export const Route = createFileRoute("/api/public/orders/pending")({
             .from("broker_orders")
             .select("*")
             .eq("status", "pending")
+            .eq("needs_approval", false)
             .order("created_at", { ascending: true })
             .limit(20),
           supabaseAdmin.from("symbol_quotes").select("symbol, bid, ask, last"),
