@@ -125,6 +125,16 @@ function LoginPage() {
         >
           {mode === "in" ? "هنوز حساب نساخته‌ام" : "حساب دارم، وارد می‌شوم"}
         </button>
+        <button
+          type="button"
+          onClick={forgot}
+          className="w-full text-xs text-muted-foreground underline"
+        >
+          رمز عبورم را فراموش کرده‌ام
+        </button>
+        <p className="text-[11px] text-muted-foreground text-center">
+          حساب‌های جدید تا زمان تأیید مدیر به داشبورد دسترسی ندارند.
+        </p>
       </form>
     </div>
   );

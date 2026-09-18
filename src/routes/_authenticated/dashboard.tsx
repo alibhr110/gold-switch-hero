@@ -8,6 +8,7 @@ import { isIranHoliday } from "@/lib/market-holidays";
 import { PairCharts } from "@/components/PairCharts";
 import { PairStatement } from "@/components/PairStatement";
 import { AccountsCard } from "@/components/AccountsCard";
+import { AdminUsersCard } from "@/components/AdminUsersCard";
 import { ManualOrdersCard } from "@/components/ManualOrdersCard";
 import { StrategiesCard } from "@/components/StrategiesCard";
 import { MultiFundCard } from "@/components/MultiFundCard";
@@ -174,6 +175,7 @@ function Dashboard() {
 
       <main className="mx-auto max-w-7xl px-4 py-6 space-y-6">
         <IngestSetupCard />
+        <AdminUsersCard />
         <AccountsCard />
         <ManualOrdersCard
           orders={(data?.pendingApproval ?? []) as never}
