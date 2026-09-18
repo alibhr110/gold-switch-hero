@@ -56,8 +56,23 @@ function LoginPage() {
       setError(res.error.message);
       return;
     }
+    if (mode === "up") {
+      setError("درخواست شما ثبت شد؛ پس از تأیید مدیر می‌توانید وارد شوید.");
+      setMode("in");
+      return;
+    }
     if (res.data.session) navigate({ to: "/dashboard" });
-    else setError("حساب ساخته شد؛ حالا وارد شوید.");
+  };
+
+  const forgot = async () => {
+    if (!email) {
+      setError("ابتدا ایمیل را وارد کنید.");
+      return;
+    }
+    const { error: err } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setError(err ? err.message : "لینک بازیابی رمز به ایمیل شما ارسال شد.");
   };
 
   return (
@@ -110,6 +125,16 @@ function LoginPage() {
         >
           {mode === "in" ? "هنوز حساب نساخته‌ام" : "حساب دارم، وارد می‌شوم"}
         </button>
+        <button
+          type="button"
+          onClick={forgot}
+          className="w-full text-xs text-muted-foreground underline"
+        >
+          رمز عبورم را فراموش کرده‌ام
+        </button>
+        <p className="text-[11px] text-muted-foreground text-center">
+          حساب‌های جدید تا زمان تأیید مدیر به داشبورد دسترسی ندارند.
+        </p>
       </form>
     </div>
   );
