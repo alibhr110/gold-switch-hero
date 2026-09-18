@@ -9,15 +9,15 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as ApiPublicIngestRouteImport } from './routes/api/public/ingest'
 import { Route as ApiPublicOrdersReportRouteImport } from './routes/api/public/orders/report'
 import { Route as ApiPublicOrdersPendingRouteImport } from './routes/api/public/orders/pending'
 import { Route as ApiPublicBotHeartbeatRouteImport } from './routes/api/public/bot/heartbeat'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/_authenticated/dashboard',
+  path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicIngestRoute = ApiPublicIngestRouteImport.update({
@@ -42,14 +42,14 @@ const ApiPublicBotHeartbeatRoute = ApiPublicBotHeartbeatRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
   '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
   '/api/public/orders/pending': typeof ApiPublicOrdersPendingRoute
   '/api/public/orders/report': typeof ApiPublicOrdersReportRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
   '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
   '/api/public/orders/pending': typeof ApiPublicOrdersPendingRoute
@@ -57,7 +57,7 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
+  '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
   '/api/public/bot/heartbeat': typeof ApiPublicBotHeartbeatRoute
   '/api/public/orders/pending': typeof ApiPublicOrdersPendingRoute
@@ -66,21 +66,21 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
+    | '/dashboard'
     | '/api/public/ingest'
     | '/api/public/bot/heartbeat'
     | '/api/public/orders/pending'
     | '/api/public/orders/report'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
+    | '/dashboard'
     | '/api/public/ingest'
     | '/api/public/bot/heartbeat'
     | '/api/public/orders/pending'
     | '/api/public/orders/report'
   id:
     | '__root__'
-    | '/'
+    | '/_authenticated/dashboard'
     | '/api/public/ingest'
     | '/api/public/bot/heartbeat'
     | '/api/public/orders/pending'
@@ -88,7 +88,7 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
+  AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   ApiPublicIngestRoute: typeof ApiPublicIngestRoute
   ApiPublicBotHeartbeatRoute: typeof ApiPublicBotHeartbeatRoute
   ApiPublicOrdersPendingRoute: typeof ApiPublicOrdersPendingRoute
@@ -97,11 +97,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/ingest': {
@@ -136,7 +136,7 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
+  AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   ApiPublicIngestRoute: ApiPublicIngestRoute,
   ApiPublicBotHeartbeatRoute: ApiPublicBotHeartbeatRoute,
   ApiPublicOrdersPendingRoute: ApiPublicOrdersPendingRoute,
