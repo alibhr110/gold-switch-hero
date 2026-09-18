@@ -72,7 +72,7 @@ const fmtTime = (iso: string | null | undefined) =>
 
 function Dashboard() {
   const fetchDashboard = useServerFn(getDashboard);
-  const { data } = useQuery({
+  const { data, refetch } = useQuery({
     queryKey: ["dashboard"],
     queryFn: () => fetchDashboard(),
     refetchInterval: 15_000,
