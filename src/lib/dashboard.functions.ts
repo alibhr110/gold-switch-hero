@@ -69,6 +69,9 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
     botSettings: botSettingsRes.data ?? null,
     brokerOrders: brokerOrdersRes.data ?? [],
     brokerSession: brokerSessionRes.data ?? null,
+    pendingApproval: (brokerOrdersRes.data ?? []).filter(
+      (o: any) => o.needs_approval && o.status === "pending",
+    ),
     multiState: multiStateRes.data ?? null,
     multiTrades: multiTradesRes.data ?? [],
     fundSeries,
