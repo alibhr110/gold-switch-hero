@@ -243,7 +243,7 @@ export const Route = createFileRoute("/api/public/ingest")({
                   if (pa) startUnitsA = Number(p.start_capital) / pa;
                 }
 
-                const fee = Number(p.fee_pct) / 100;
+                const fee = ROUND_TRIP_FEE_PCT / 100;
                 let saleAmount: number;
                 let commission: number;
                 let newCapital: number;

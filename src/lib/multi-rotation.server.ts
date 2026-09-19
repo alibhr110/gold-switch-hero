@@ -129,7 +129,7 @@ export async function runMultiRotation(
   );
 
   const band = Number(state.band_pct) / 100;
-  const fee = Number(state.fee_pct) / 100;
+  const fee = ROUND_TRIP_FEE_PCT / 100;
 
   const update: any = { last_updated: nowIso };
   let holding: string | null = state.holding;
