@@ -66,7 +66,10 @@ function LoginPage() {
       setMode("in");
       return;
     }
-    if (res.data.session) navigate({ to: "/dashboard" });
+    if (res.data.session) {
+      setRememberMe(remember);
+      navigate({ to: "/dashboard" });
+    }
   };
 
   const forgot = async () => {
