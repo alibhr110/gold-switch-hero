@@ -117,6 +117,15 @@ function LoginPage() {
           />
         </div>
 
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
+          مرا به خاطر بسپار (در غیر این صورت با بستن مرورگر خارج می‌شوید)
+        </label>
+
         {error && <div className="text-xs text-amber-500">{error}</div>}
 
         <button
