@@ -447,11 +447,15 @@ class BrokerSession:
                         value = price * quantity
                 if not symbol and not quantity:
                     continue
+                isin = pick_text(r, ISIN_KEYS)
+                if symbol and isin:
+                    ISIN_CACHE[symbol] = isin
                 holdings.append({
                     "symbol": symbol,
                     "quantity": quantity or 0,
                     "value": value or 0,
                 })
+
         except Exception as exc:
             print(f"[{self.label}] portfolio:", exc)
         return balance, tradeable, holdings
