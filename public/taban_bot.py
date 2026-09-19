@@ -48,18 +48,22 @@ ORDER_VALIDITY_DAY = 74
 # استخراج انعطاف‌پذیر فیلدها (نام فیلدهای کارگزاری ثابت نیست)
 DEBUG_SNAPSHOT = os.environ.get("DEBUG_SNAPSHOT", "0") not in ("0", "", "false", "False")
 
-BALANCE_KEYS = ("remain", "balance", "accountremain", "creditremain", "realremain",
-                "customerremain", "totalremain", "amount", "cashbalance")
-TRADEABLE_KEYS = ("purchasepower", "buypower", "tradeableremain", "tradablebalance",
-                  "availableremain", "available", "freeremain", "usableremain",
-                  "remainforbuy", "creditlimit")
-SYMBOL_KEYS = ("symbolfaname", "symbolname", "symbol", "instrumentname", "instrumenttitle",
-               "name", "title", "symboltitle")
-QUANTITY_KEYS = ("remain", "count", "quantity", "assetcount", "totalcount", "shares",
-                 "volume", "remaincount", "tedad")
-VALUE_KEYS = ("totalvalue", "value", "assetvalue", "marketvalue", "finalvalue",
-              "totalprice", "lastvalue")
-PRICE_KEYS = ("lastprice", "closingprice", "price", "finalprice", "lasttradeprice")
+BALANCE_KEYS = ("realbalance", "accountbalance", "remain", "balance", "accountremain",
+                "creditremain", "realremain", "customerremain", "totalremain", "amount",
+                "cashbalance")
+TRADEABLE_KEYS = ("purchasingpower", "purchasepower", "buypower", "tradeableremain",
+                  "tradablebalance", "availableremain", "available", "freeremain",
+                  "usableremain", "remainforbuy", "creditlimit")
+SYMBOL_KEYS = ("symbolfa", "symbolfaname", "symbolname", "symbol", "instrumentname",
+               "instrumenttitle", "name", "title", "symboltitle")
+QUANTITY_KEYS = ("remainquantity", "remain", "count", "quantity", "assetcount",
+                 "totalcount", "shares", "volume", "remaincount", "tedad")
+VALUE_KEYS = ("totalremainprice", "totalvalue", "value", "assetvalue", "marketvalue",
+              "finalvalue", "totalprice", "lastvalue")
+PRICE_KEYS = ("averageprice", "lastprice", "closingprice", "price", "finalprice",
+              "lasttradeprice")
+ISIN_KEYS = ("symbolisin", "isin", "instrumentid", "cisin")
+
 
 
 def _norm(key):
