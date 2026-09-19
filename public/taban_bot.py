@@ -318,21 +318,38 @@ class BrokerSession:
         holdings = []
         try:
             res = self.get(REMAIN_URL)
-            data = (res.json() or {}).get("Data") or {}
-            balance = data.get("Remain") or data.get("Balance")
-            tradeable = data.get("BlockedAmount") is not None and (
-                (data.get("Remain") or 0) - (data.get("BlockedAmount") or 0)
-            ) or data.get("PurchasePower") or balance
+            payload = res.json() or {}
+            if DEBUG_SNAPSHOT:
+                print(f"[{self.label}] remain raw:", json.dumps(payload, ensure_ascii=False)[:1500])
+            balance = pick_number(payload, BALANCE_KEYS)
+            tradeable = pick_number(payload, TRADEABLE_KEYS)
+            if tradeable is None:
+                blocked = pick_number(payload, ("blockedamount", "blocked", "blockamount"))
+                if balance is not None and blocked is not None:
+                    tradeable = balance - blocked
+            if tradeable is None:
+                tradeable = balance
         except Exception as exc:
             print(f"[{self.label}] remain:", exc)
         try:
             res = self.get(PORTFOLIO_URL)
-            rows = (res.json() or {}).get("Data") or []
-            for r in rows if isinstance(rows, list) else []:
+            payload = res.json() or {}
+            if DEBUG_SNAPSHOT:
+                print(f"[{self.label}] portfolio raw:", json.dumps(payload, ensure_ascii=False)[:2000])
+            for r in find_rows(payload):
+                symbol = pick_text(r, SYMBOL_KEYS)
+                quantity = pick_number(r, QUANTITY_KEYS)
+                value = pick_number(r, VALUE_KEYS)
+                if value is None:
+                    price = pick_number(r, PRICE_KEYS)
+                    if price is not None and quantity is not None:
+                        value = price * quantity
+                if not symbol and not quantity:
+                    continue
                 holdings.append({
-                    "symbol": r.get("SymbolFaName") or r.get("Symbol") or r.get("InstrumentName"),
-                    "quantity": r.get("Remain") or r.get("Count") or 0,
-                    "value": r.get("TotalValue") or r.get("Value") or 0,
+                    "symbol": symbol,
+                    "quantity": quantity or 0,
+                    "value": value or 0,
                 })
         except Exception as exc:
             print(f"[{self.label}] portfolio:", exc)
