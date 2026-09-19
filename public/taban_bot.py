@@ -37,6 +37,7 @@ LOGIN_URL = f"{API_BASE}/Web/V2/Authenticate/Login"
 ORDER_URL = f"{API_BASE}/Web/V1/Order/Post"
 PORTFOLIO_URL = f"{API_BASE}/Web/V1/RealtimePortfolio/Get/RealtimePortfolio?GetJustHasRemain=true"
 REMAIN_URL = f"{API_BASE}/Web/V1/Accounting/Remain"
+CANCEL_URL = f"{API_BASE}/Web/V1/Order/Delete"
 
 ORDER_SIDE_BUY = 65
 ORDER_SIDE_SELL = 86
@@ -48,6 +49,8 @@ RELOGIN_SECONDS = 20 * 60
 MIN_CAPTCHA_CONFIDENCE = 0.45
 MIN_REQUEST_GAP = 1.0        # حداقل فاصله بین درخواست‌های کارگزاری (ثانیه)
 MAX_DEPTH_LEVELS = 5         # حداکثر سطح صف برای سفارش پلکانی
+REORDER_WAIT_SECONDS = 10    # اگر سفارش تا این مدت پر نشد، لغو و با قیمت جدید ثبت می‌شود
+MAX_REORDER_ROUNDS = 3       # حداکثر دفعات لغو و ثبت مجدد
 DRY_RUN = True               # تا وقتی True است سفارش واقعی ارسال نمی‌شود
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
