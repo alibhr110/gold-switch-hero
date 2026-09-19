@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { enforceBrowserSessionPolicy, setRememberMe } from "@/lib/session-guard";
 
 export const Route = createFileRoute("/")({
   ssr: false,

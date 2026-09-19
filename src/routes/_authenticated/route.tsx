@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated")({
     if (closed) throw redirect({ to: "/" });
     const { data, error } = await supabase.auth.getUser();
     if (error || !data.user) throw redirect({ to: "/" });
-    const profile = await ensureProfile({ data: undefined });
+    const profile = await ensureProfile();
     if (!profile.approved) throw redirect({ to: "/pending" });
     return { user: data.user, isAdmin: profile.isAdmin };
   },
