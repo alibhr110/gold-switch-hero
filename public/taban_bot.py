@@ -408,16 +408,64 @@ class BrokerSession:
             if not slices:
                 slices = [(float(order["price"]), int(float(order["quantity"])))]
 
-            ids, errors = [], []
+            done, errors, live_orders = [], [], []
             for price, qty in slices:
                 broker_id, err = self.send_one(isin, order["side"], price, qty)
                 if err:
                     errors.append(f"{int(price)}×{qty}: {err}")
                 else:
-                    ids.append(f"{broker_id}@{int(price)}×{qty}")
-            if ids:
-                return ", ".join(ids), ("؛ ".join(errors) if errors else None)
+                    done.append(f"{broker_id}@{int(price)}×{qty}")
+                    live_orders.append((broker_id, int(qty)))
+
+            # لغو و ثبت مجدد: اگر سفارش تا ۱۰ ثانیه پر نشد، لغو می‌شود و
+            # با قیمت جدیدِ صف دوباره ارسال می‌گردد.
+            if not DRY_RUN:
+                for _ in range(MAX_REORDER_ROUNDS):
+                    if not live_orders:
+                        break
+                    time.sleep(REORDER_WAIT_SECONDS)
+                    pending_qty = 0
+                    still = []
+                    for broker_id, qty in live_orders:
+                        if self.cancel_order(broker_id):
+                            pending_qty += qty     # لغو موفق یعنی هنوز پر نشده بود
+                        else:
+                            still.append((broker_id, qty))
+                    live_orders = []
+                    if pending_qty <= 0:
+                        live_orders = still
+                        break
+                    new_slices = ladder(order["symbol"], order["side"], pending_qty) or [
+                        (float(order["price"]), pending_qty)
+                    ]
+                    for price, qty in new_slices:
+                        broker_id, err = self.send_one(isin, order["side"], price, qty)
+                        if err:
+                            errors.append(f"ثبت مجدد {int(price)}×{qty}: {err}")
+                        else:
+                            done.append(f"{broker_id}@{int(price)}×{qty} (ثبت مجدد)")
+                            live_orders.append((broker_id, int(qty)))
+
+            if done:
+                return ", ".join(done), ("؛ ".join(errors) if errors else None)
             return None, "؛ ".join(errors) or "هیچ سفارشی ثبت نشد"
+
+    def cancel_order(self, broker_order_id):
+        """لغو یک سفارش باز؛ True یعنی سفارش لغو شد (یعنی هنوز پر نشده بود)."""
+        if not broker_order_id or broker_order_id == "DRY-RUN":
+            return False
+        try:
+            res = self.post(CANCEL_URL, [str(broker_order_id)])
+            data = res.json()
+        except Exception as exc:
+            print(f"[{self.label}] cancel:", exc)
+            return False
+        if not data.get("IsSuccessfull"):
+            return False
+        rows = data.get("Data") or []
+        if isinstance(rows, list) and rows:
+            return bool(rows[0].get("SuccessCancel"))
+        return False
 
 
 # ----------------------------------------------------------------- حلقه
