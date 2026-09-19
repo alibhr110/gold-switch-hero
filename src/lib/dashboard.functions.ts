@@ -65,10 +65,34 @@ export const getDashboard = createServerFn({ method: "GET" }).handler(async () =
     sb.from("broker_session").select("*").eq("id", "main").maybeSingle(),
   ]);
 
+  // وضعیت ربات را از حساب‌های کارگزاری (نسخه چندحسابی) می‌گیریم؛ ردیف قدیمی broker_session
+  // دیگر توسط ربات به‌روز نمی‌شود.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: accountRows } = await supabaseAdmin
+    .from("broker_accounts")
+    .select("logged_in, last_login_at, last_seen_at, last_error")
+    .eq("active", true);
+
+  const newest = (accountRows ?? [])
+    .slice()
+    .sort((a: any, b: any) =>
+      String(b.last_seen_at ?? "").localeCompare(String(a.last_seen_at ?? "")),
+    )[0] as any;
+
+  const brokerSession = newest
+    ? {
+        logged_in: Boolean((accountRows ?? []).some((a: any) => a.logged_in)),
+        last_login_at: newest.last_login_at ?? null,
+        last_seen_at: newest.last_seen_at ?? null,
+        last_error: newest.last_error ?? null,
+        note: null,
+      }
+    : (brokerSessionRes.data ?? null);
+
   return {
     botSettings: botSettingsRes.data ?? null,
     brokerOrders: brokerOrdersRes.data ?? [],
-    brokerSession: brokerSessionRes.data ?? null,
+    brokerSession,
     pendingApproval: (brokerOrdersRes.data ?? []).filter(
       (o: any) => o.needs_approval && o.status === "pending",
     ),
