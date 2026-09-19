@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { enforceBrowserSessionPolicy, setRememberMe } from "@/lib/session-guard";
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -32,10 +33,14 @@ function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"in" | "up">("in");
+  const [remember, setRemember] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) navigate({ to: "/dashboard" });
+    enforceBrowserSessionPolicy().then((closed) => {
+      if (closed) return;
+      supabase.auth.getUser().then(({ data }) => {
+        if (data.user) navigate({ to: "/dashboard" });
+      });
     });
   }, [navigate]);
 
@@ -61,7 +66,10 @@ function LoginPage() {
       setMode("in");
       return;
     }
-    if (res.data.session) navigate({ to: "/dashboard" });
+    if (res.data.session) {
+      setRememberMe(remember);
+      navigate({ to: "/dashboard" });
+    }
   };
 
   const forgot = async () => {
@@ -108,6 +116,15 @@ function LoginPage() {
             className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm"
           />
         </div>
+
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={remember}
+            onChange={(e) => setRemember(e.target.checked)}
+          />
+          مرا به خاطر بسپار (در غیر این صورت با بستن مرورگر خارج می‌شوید)
+        </label>
 
         {error && <div className="text-xs text-amber-500">{error}</div>}
 

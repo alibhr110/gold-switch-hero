@@ -3,6 +3,8 @@
 // متحرک آن نسبت برای همه‌ی صندوق‌های دیگر محاسبه می‌شود؛ اگر بزرگ‌تر از باند بود،
 // به صندوقی که بیشترین انحراف مثبت را دارد می‌چرخیم.
 
+import { ROUND_TRIP_FEE_PCT } from "@/lib/fees";
+
 export type Quote = { bid?: number | null; ask?: number | null; last?: number | null };
 
 export function midPrice(q: Quote | undefined, useBidAsk: boolean): number | null {
@@ -129,7 +131,7 @@ export async function runMultiRotation(
   );
 
   const band = Number(state.band_pct) / 100;
-  const fee = Number(state.fee_pct) / 100;
+  const fee = ROUND_TRIP_FEE_PCT / 100;
 
   const update: any = { last_updated: nowIso };
   let holding: string | null = state.holding;

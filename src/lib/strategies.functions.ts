@@ -34,6 +34,58 @@ export const listStrategies = createServerFn({ method: "GET" })
     };
   });
 
+/** همه‌ی نمادهای صندوقی که تا کنون قیمت داشته‌اند — برای انتخاب آزاد صندوق‌ها. */
+export const listFundSymbols = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const [quotes, samples] = await Promise.all([
+      context.supabase.from("symbol_quotes").select("symbol"),
+      context.supabase.from("fund_samples").select("symbol").limit(5000),
+    ]);
+    const set = new Set<string>();
+    for (const r of quotes.data ?? []) if (r.symbol) set.add(r.symbol);
+    for (const r of samples.data ?? []) if (r.symbol) set.add(r.symbol);
+    return Array.from(set).sort((a, b) => a.localeCompare(b, "fa"));
+  });
+
+/** تخصیص سرمایه از روی دارایی‌های پرتفوی یک حساب کارگزاری. */
+export const allocateFromPortfolio = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: {
+      id: string;
+      accountId: string;
+      assets: { symbol: string; units: number; value: number }[];
+    }) => {
+      if (!input?.id || !input.assets?.length) throw new Error("حداقل یک دارایی انتخاب کنید");
+      return input;
+    },
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const total = data.assets.reduce((a, x) => a + Number(x.value || 0), 0);
+    const nowIso = new Date().toISOString();
+    const { error } = await supabaseAdmin
+      .from("strategies")
+      .update({
+        account_id: data.accountId,
+        allocation_mode: "assets",
+        seed_assets: data.assets.map((a) => ({ symbol: a.symbol, units: a.units })),
+        allocated_capital: total,
+        updated_at: nowIso,
+      } as never)
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    const { error: flowErr } = await supabaseAdmin.from("capital_flows").insert({
+      strategy_id: data.id,
+      amount: total,
+      value_after: total,
+      note: "تخصیص از پرتفو",
+    } as never);
+    if (flowErr) throw new Error(flowErr.message);
+    return { ok: true, total };
+  });
+
 export const createStrategy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { kind: "multi" | "pair"; name: string; funds: string[] }) => {
