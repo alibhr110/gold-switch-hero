@@ -16,6 +16,7 @@
 """
 
 import json
+import os
 import threading
 import time
 import traceback
@@ -42,6 +43,102 @@ CANCEL_URL = f"{API_BASE}/Web/V1/Order/Delete"
 ORDER_SIDE_BUY = 65
 ORDER_SIDE_SELL = 86
 ORDER_VALIDITY_DAY = 74
+
+# ---------------------------------------------------------------------------
+# استخراج انعطاف‌پذیر فیلدها (نام فیلدهای کارگزاری ثابت نیست)
+DEBUG_SNAPSHOT = os.environ.get("DEBUG_SNAPSHOT", "0") not in ("0", "", "false", "False")
+
+BALANCE_KEYS = ("remain", "balance", "accountremain", "creditremain", "realremain",
+                "customerremain", "totalremain", "amount", "cashbalance")
+TRADEABLE_KEYS = ("purchasepower", "buypower", "tradeableremain", "tradablebalance",
+                  "availableremain", "available", "freeremain", "usableremain",
+                  "remainforbuy", "creditlimit")
+SYMBOL_KEYS = ("symbolfaname", "symbolname", "symbol", "instrumentname", "instrumenttitle",
+               "name", "title", "symboltitle")
+QUANTITY_KEYS = ("remain", "count", "quantity", "assetcount", "totalcount", "shares",
+                 "volume", "remaincount", "tedad")
+VALUE_KEYS = ("totalvalue", "value", "assetvalue", "marketvalue", "finalvalue",
+              "totalprice", "lastvalue")
+PRICE_KEYS = ("lastprice", "closingprice", "price", "finalprice", "lasttradeprice")
+
+
+def _norm(key):
+    return "".join(ch for ch in str(key).lower() if ch.isalnum())
+
+
+def _flatten(node, out=None, depth=0):
+    """همه‌ی جفت‌های کلید/مقدار ساده را از ساختار تو‌درتو بیرون می‌کشد."""
+    if out is None:
+        out = {}
+    if depth > 6:
+        return out
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if isinstance(v, (dict, list)):
+                _flatten(v, out, depth + 1)
+            else:
+                out.setdefault(_norm(k), v)
+    elif isinstance(node, list):
+        for item in node[:50]:
+            _flatten(item, out, depth + 1)
+    return out
+
+
+def _to_number(value):
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        cleaned = value.replace(",", "").replace("٬", "").strip()
+        try:
+            return float(cleaned)
+        except ValueError:
+            return None
+    return None
+
+
+def pick_number(node, keys):
+    flat = _flatten(node)
+    for key in keys:
+        if key in flat:
+            num = _to_number(flat[key])
+            if num is not None:
+                return num
+    return None
+
+
+def pick_text(node, keys):
+    flat = _flatten(node) if not isinstance(node, dict) else {
+        _norm(k): v for k, v in node.items() if not isinstance(v, (dict, list))
+    }
+    for key in keys:
+        val = flat.get(key)
+        if isinstance(val, str) and val.strip():
+            return val.strip()
+    return None
+
+
+def find_rows(payload):
+    """بلندترین آرایه‌ای از دیکشنری‌ها را در پاسخ پیدا می‌کند (ردیف‌های پرتفو)."""
+    best = []
+
+    def walk(node, depth=0):
+        nonlocal best
+        if depth > 6:
+            return
+        if isinstance(node, list):
+            dicts = [x for x in node if isinstance(x, dict)]
+            if len(dicts) > len(best):
+                best = dicts
+            for item in node[:50]:
+                walk(item, depth + 1)
+        elif isinstance(node, dict):
+            for v in node.values():
+                walk(v, depth + 1)
+
+    walk(payload)
+    return best
 
 POLL_SECONDS = 5
 HEARTBEAT_SECONDS = 60
@@ -318,21 +415,38 @@ class BrokerSession:
         holdings = []
         try:
             res = self.get(REMAIN_URL)
-            data = (res.json() or {}).get("Data") or {}
-            balance = data.get("Remain") or data.get("Balance")
-            tradeable = data.get("BlockedAmount") is not None and (
-                (data.get("Remain") or 0) - (data.get("BlockedAmount") or 0)
-            ) or data.get("PurchasePower") or balance
+            payload = res.json() or {}
+            if DEBUG_SNAPSHOT:
+                print(f"[{self.label}] remain raw:", json.dumps(payload, ensure_ascii=False)[:1500])
+            balance = pick_number(payload, BALANCE_KEYS)
+            tradeable = pick_number(payload, TRADEABLE_KEYS)
+            if tradeable is None:
+                blocked = pick_number(payload, ("blockedamount", "blocked", "blockamount"))
+                if balance is not None and blocked is not None:
+                    tradeable = balance - blocked
+            if tradeable is None:
+                tradeable = balance
         except Exception as exc:
             print(f"[{self.label}] remain:", exc)
         try:
             res = self.get(PORTFOLIO_URL)
-            rows = (res.json() or {}).get("Data") or []
-            for r in rows if isinstance(rows, list) else []:
+            payload = res.json() or {}
+            if DEBUG_SNAPSHOT:
+                print(f"[{self.label}] portfolio raw:", json.dumps(payload, ensure_ascii=False)[:2000])
+            for r in find_rows(payload):
+                symbol = pick_text(r, SYMBOL_KEYS)
+                quantity = pick_number(r, QUANTITY_KEYS)
+                value = pick_number(r, VALUE_KEYS)
+                if value is None:
+                    price = pick_number(r, PRICE_KEYS)
+                    if price is not None and quantity is not None:
+                        value = price * quantity
+                if not symbol and not quantity:
+                    continue
                 holdings.append({
-                    "symbol": r.get("SymbolFaName") or r.get("Symbol") or r.get("InstrumentName"),
-                    "quantity": r.get("Remain") or r.get("Count") or 0,
-                    "value": r.get("TotalValue") or r.get("Value") or 0,
+                    "symbol": symbol,
+                    "quantity": quantity or 0,
+                    "value": value or 0,
                 })
         except Exception as exc:
             print(f"[{self.label}] portfolio:", exc)
