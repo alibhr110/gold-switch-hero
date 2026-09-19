@@ -3,6 +3,8 @@
 // متحرک آن نسبت برای همه‌ی صندوق‌های دیگر محاسبه می‌شود؛ اگر بزرگ‌تر از باند بود،
 // به صندوقی که بیشترین انحراف مثبت را دارد می‌چرخیم.
 
+import { ROUND_TRIP_FEE_PCT } from "@/lib/fees";
+
 export type Quote = { bid?: number | null; ask?: number | null; last?: number | null };
 
 export function midPrice(q: Quote | undefined, useBidAsk: boolean): number | null {
