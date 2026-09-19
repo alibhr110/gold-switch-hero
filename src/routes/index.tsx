@@ -33,10 +33,14 @@ function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<"in" | "up">("in");
+  const [remember, setRemember] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) navigate({ to: "/dashboard" });
+    enforceBrowserSessionPolicy().then((closed) => {
+      if (closed) return;
+      supabase.auth.getUser().then(({ data }) => {
+        if (data.user) navigate({ to: "/dashboard" });
+      });
     });
   }, [navigate]);
 
