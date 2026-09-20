@@ -7,7 +7,17 @@ import { isIranHoliday } from "@/lib/market-holidays";
 const norm = (s: string) =>
   (s ?? "").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\s+/g, "").trim();
 
-type IncomingQuote = { bid?: number | null; ask?: number | null; last?: number | null };
+type IncomingQuote = {
+  bid?: number | null;
+  ask?: number | null;
+  last?: number | null;
+  close?: number | null;
+  pctChange?: number | null;
+  volume?: number | null;
+  tradeValue?: number | null;
+  marketCap?: number | null;
+};
+
 type IngestBody = { prices: Record<string, IncomingQuote> };
 
 const cors = {
