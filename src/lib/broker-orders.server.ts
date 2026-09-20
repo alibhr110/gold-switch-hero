@@ -60,19 +60,26 @@ export async function queueOrders(
   const rows: any[] = [];
 
   for (const d of drafts) {
+    const route = routes.get(d.source);
+    if (!route) {
+      skipped.push(`${d.symbol}: بدون ربات فعال`);
+      continue;
+    }
     if (!d.price || !d.quantity || d.quantity <= 0) {
       skipped.push(`${d.symbol}: invalid price/qty`);
       continue;
     }
-    if (used >= settings.max_orders_per_day) {
+    const dailyCap = Math.min(settings.max_orders_per_day, route.maxOrdersPerDay);
+    if (used >= dailyCap) {
       skipped.push(`${d.symbol}: daily order limit`);
       continue;
     }
+    const cap = Math.min(Number(settings.max_order_value), Number(route.maxOrderValue));
     const value = d.price * d.quantity;
     let qty = d.quantity;
-    if (value > Number(settings.max_order_value)) {
+    if (value > cap) {
       // به سقف مبلغ محدود می‌شود، نه اینکه کلاً رد شود
-      qty = Math.floor(Number(settings.max_order_value) / d.price);
+      qty = Math.floor(cap / d.price);
       if (qty <= 0) {
         skipped.push(`${d.symbol}: below max order value`);
         continue;
@@ -92,6 +99,8 @@ export async function queueOrders(
     }
     rows.push({
       source: d.source,
+      strategy_id: route.strategyId,
+      needs_approval: route.needsApproval,
       symbol: d.symbol,
       side: d.side,
       quantity: Math.floor(qty),
@@ -101,6 +110,7 @@ export async function queueOrders(
     });
     used += 1;
   }
+
 
   if (!rows.length) return { queued: 0, skipped };
   const { error } = await db.from("broker_orders").insert(rows);
