@@ -55,7 +55,7 @@ export function AdminUsersCard() {
   };
 
   return (
-    <section className="rounded-xl border border-border bg-card p-4 space-y-4">
+    <section className="space-y-4 rounded-md border border-border bg-card p-4">
       <h2 className="text-sm font-bold">حساب کاربری و دسترسی‌ها</h2>
 
       <form onSubmit={changeEmail} className="space-y-2">

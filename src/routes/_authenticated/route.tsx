@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect, useNavigate } from "@tanstack/react-
 import { useEffect } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
+import { AuthenticatedHeader } from "@/components/AuthenticatedHeader";
 import { ensureProfile } from "@/lib/access.functions";
 import { enforceBrowserSessionPolicy, startInactivityWatch } from "@/lib/session-guard";
 
@@ -27,5 +28,10 @@ function AuthenticatedLayout() {
       navigate({ to: "/", replace: true, search: { timeout: "1" } as never });
     }),
   );
-  return <Outlet />;
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <AuthenticatedHeader />
+      <Outlet />
+    </div>
+  );
 }
