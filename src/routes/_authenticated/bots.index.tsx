@@ -1,0 +1,206 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+
+import { deleteBot, listBots, setBotEnabled } from "@/lib/bots.functions";
+import { UnitProfitChart, type UnitProfitPoint } from "@/components/UnitProfitChart";
+import { exportTradesToExcel } from "@/lib/export-trades";
+
+export const Route = createFileRoute("/_authenticated/bots/")({
+  head: () => ({
+    meta: [
+      { title: "ربات‌ها — داشبورد صندوق‌های طلا" },
+      {
+        name: "description",
+        content: "وضعیت هر ربات، سود ریالی و واحدی، نمودار سود واحدی، معاملات و خروجی اکسل.",
+      },
+      { property: "og:title", content: "ربات‌های معامله‌گر" },
+      { property: "og:description", content: "وضعیت، سود و معاملات ربات‌های چرخش صندوق طلا." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: BotsPage,
+});
+
+const rial = (n: number) => Math.round(n).toLocaleString("fa-IR") + " ریال";
+
+function BotsPage() {
+  const qc = useQueryClient();
+  const fetchBots = useServerFn(listBots);
+  const toggle = useServerFn(setBotEnabled);
+  const remove = useServerFn(deleteBot);
+
+  const { data } = useQuery({
+    queryKey: ["bots"],
+    queryFn: () => fetchBots(),
+    refetchInterval: 20_000,
+  });
+  const invalidate = () => qc.invalidateQueries({ queryKey: ["bots"] });
+  const toggleMut = useMutation({
+    mutationFn: (v: { id: string; enabled: boolean }) => toggle({ data: v }),
+    onSuccess: invalidate,
+  });
+  const delMut = useMutation({
+    mutationFn: (id: string) => remove({ data: { id } }),
+    onSuccess: invalidate,
+  });
+
+  const bots = data?.bots ?? [];
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-5 p-4" dir="rtl">
+      <div className="flex items-center justify-between">
+        <h1 className="text-lg font-bold">ربات‌ها</h1>
+        <div className="flex gap-3 text-xs">
+          <Link to="/bots/new" className="underline">
+            ربات جدید
+          </Link>
+          <Link to="/dashboard" className="underline text-muted-foreground">
+            بازگشت به بازار
+          </Link>
+        </div>
+      </div>
+
+      {bots.length === 0 && (
+        <div className="rounded-lg border border-border bg-card p-8 text-center text-sm text-muted-foreground">
+          ربات تعریف نشده است.
+        </div>
+      )}
+
+      {bots.map((b, idx) => {
+        const orders = (data?.orders ?? []).filter((o) => o.strategy_id === b.id);
+        const valuations = (data?.valuations ?? []).filter((v) => v.strategy_id === b.id);
+        const allocated = Number(b.allocated_capital);
+        const currentValue = valuations.length
+          ? Number(valuations[valuations.length - 1].value)
+          : allocated;
+        const profit = currentValue - allocated;
+        const startUnits = Number(b.units) || 0;
+        const points: UnitProfitPoint[] = valuations
+          .map((v) => ({
+            time: Math.floor(new Date(v.t as string).getTime() / 1000),
+            value: allocated > 0 ? Number(v.value) / allocated - 1 : 0,
+          }))
+          .filter((p) => isFinite(p.value));
+        const account = (data?.accounts ?? []).find((a) => a.id === b.account_id);
+
+        return (
+          <div key={b.id} className="space-y-3 rounded-lg border border-border bg-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-sm font-semibold">
+                ربات {(idx + 1).toLocaleString("fa-IR")} — {b.bot_name ?? b.name}
+                <span className="mr-2 text-xs font-normal text-muted-foreground">
+                  {b.kind === "pair" ? "جفتی" : "شش‌صندوقی"} · {b.mode === "auto" ? "خودکار" : "دستی"}
+                  {account ? ` · ${account.label}` : ""}
+                </span>
+              </div>
+              <span className={b.enabled ? "text-xs text-emerald-500" : "text-xs text-muted-foreground"}>
+                {b.enabled ? "فعال" : "غیرفعال"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+              <div className="rounded bg-muted p-2">
+                <div className="text-muted-foreground">سرمایه تخصیصی</div>
+                <div className="mt-1 font-mono">{rial(allocated)}</div>
+              </div>
+              <div className="rounded bg-muted p-2">
+                <div className="text-muted-foreground">سود ریالی</div>
+                <div className={profit >= 0 ? "mt-1 font-mono text-emerald-500" : "mt-1 font-mono text-rose-500"}>
+                  {rial(profit)}
+                </div>
+              </div>
+              <div className="rounded bg-muted p-2">
+                <div className="text-muted-foreground">سود واحدی</div>
+                <div className="mt-1 font-mono">
+                  {allocated > 0
+                    ? ((currentValue / allocated - 1) * 100).toLocaleString("fa-IR", {
+                        maximumFractionDigits: 2,
+                      }) + "٪"
+                    : "—"}
+                </div>
+              </div>
+              <div className="rounded bg-muted p-2">
+                <div className="text-muted-foreground">واحدهای فعلی</div>
+                <div className="mt-1 font-mono">
+                  {startUnits.toLocaleString("fa-IR", { maximumFractionDigits: 2 })}
+                </div>
+              </div>
+            </div>
+
+            {points.length > 1 && <UnitProfitChart points={points} />}
+
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[520px] text-xs">
+                <thead className="text-muted-foreground">
+                  <tr>
+                    <th className="py-1 text-right font-normal">زمان</th>
+                    <th className="text-right font-normal">نماد</th>
+                    <th className="text-right font-normal">سمت</th>
+                    <th className="text-right font-normal">تعداد</th>
+                    <th className="text-right font-normal">قیمت</th>
+                    <th className="text-right font-normal">وضعیت</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.slice(0, 20).map((o) => (
+                    <tr key={o.id} className="border-t border-border">
+                      <td className="py-1">{new Date(o.created_at).toLocaleString("fa-IR")}</td>
+                      <td>{o.symbol}</td>
+                      <td>{o.side === "buy" ? "خرید" : "فروش"}</td>
+                      <td className="font-mono">{Number(o.quantity).toLocaleString("fa-IR")}</td>
+                      <td className="font-mono">{Number(o.price).toLocaleString("fa-IR")}</td>
+                      <td>{o.status}</td>
+                    </tr>
+                  ))}
+                  {orders.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="py-3 text-center text-muted-foreground">
+                        هنوز سفارشی ثبت نشده است.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex flex-wrap gap-3 border-t border-border pt-3 text-xs">
+              <button
+                onClick={() =>
+                  exportTradesToExcel(
+                    `bot-${idx + 1}`,
+                    orders.map((o) => ({
+                      زمان: new Date(o.created_at).toLocaleString("fa-IR"),
+                      نماد: o.symbol,
+                      سمت: o.side === "buy" ? "خرید" : "فروش",
+                      تعداد: Number(o.quantity),
+                      قیمت: Number(o.price),
+                      ارزش: Number(o.order_value),
+                      وضعیت: o.status,
+                    })),
+                  )
+                }
+                className="rounded-md border border-border px-3 py-2"
+              >
+                خروجی اکسل
+              </button>
+              <button
+                onClick={() => toggleMut.mutate({ id: b.id, enabled: !b.enabled })}
+                className="rounded-md border border-border px-3 py-2"
+              >
+                {b.enabled ? "توقف فعالیت ربات" : "فعال کردن ربات"}
+              </button>
+              <button
+                onClick={() => delMut.mutate(b.id)}
+                className="rounded-md border border-rose-500/40 px-3 py-2 text-rose-500"
+              >
+                حذف ربات
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
