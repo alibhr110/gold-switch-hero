@@ -113,6 +113,11 @@ export const Route = createFileRoute("/api/public/ingest")({
             bid: v?.bid ?? null,
             ask: v?.ask ?? null,
             last: v?.last ?? null,
+            close: v?.close ?? null,
+            pctChange: v?.pctChange ?? null,
+            volume: v?.volume ?? null,
+            tradeValue: v?.tradeValue ?? null,
+            marketCap: v?.marketCap ?? null,
           });
         }
 
@@ -127,11 +132,17 @@ export const Route = createFileRoute("/api/public/ingest")({
           bid: q.bid,
           ask: q.ask,
           last: q.last,
+          close_price: q.close,
+          pct_change: q.pctChange,
+          volume: q.volume,
+          trade_value: q.tradeValue,
+          market_cap: q.marketCap,
           fetched_at: nowIso,
         }));
         if (quoteRows.length) {
           await supabaseAdmin.from("symbol_quotes").upsert(quoteRows, { onConflict: "symbol" });
         }
+
 
         if (!isOpen) {
           return json(200, {
