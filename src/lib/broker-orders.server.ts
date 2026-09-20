@@ -23,21 +23,30 @@ export async function loadBotSettings(db: any): Promise<BotSettings | null> {
   return data ?? null;
 }
 
+export type OrderRoute = {
+  strategyId: string;
+  needsApproval: boolean;
+  maxOrderValue: number;
+  maxOrdersPerDay: number;
+};
+
 /**
  * سفارش‌ها را پس از بررسی نگهبان‌های ریسک در صف می‌گذارد.
- * برمی‌گرداند: تعداد سفارش ثبت‌شده و دلیل رد شدن‌ها.
+ * فقط سیگنال‌هایی که به یک ربات فعال وصل‌اند سفارش واقعی می‌سازند.
  */
 export async function queueOrders(
   db: any,
   settings: BotSettings | null,
   drafts: OrderDraft[],
   now: Date,
+  routes: Map<string, OrderRoute>,
 ): Promise<{ queued: number; skipped: string[] }> {
   const skipped: string[] = [];
   if (!settings) return { queued: 0, skipped: ["no settings"] };
   if (!settings.live_enabled) return { queued: 0, skipped: ["live trading off"] };
   if (settings.emergency_stop) return { queued: 0, skipped: ["emergency stop"] };
   if (!drafts.length) return { queued: 0, skipped };
+  if (!routes.size) return { queued: 0, skipped: ["no active bot"] };
 
   // سقف تعداد سفارش روزانه
   const dayStart = new Date(now);
@@ -49,6 +58,7 @@ export async function queueOrders(
   let used = Number(count ?? 0);
 
   const rows: any[] = [];
+
   for (const d of drafts) {
     if (!d.price || !d.quantity || d.quantity <= 0) {
       skipped.push(`${d.symbol}: invalid price/qty`);
