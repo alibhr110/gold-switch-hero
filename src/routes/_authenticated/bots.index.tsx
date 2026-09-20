@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 
 import { deleteBot, listBots, setBotEnabled } from "@/lib/bots.functions";
 import { UnitProfitChart, type UnitProfitPoint } from "@/components/UnitProfitChart";
-import { exportTradesToExcel } from "@/lib/export-trades";
+import * as XLSX from "xlsx";
 
 export const Route = createFileRoute("/_authenticated/bots/")({
   head: () => ({
@@ -53,7 +53,7 @@ function BotsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-bold">ربات‌ها</h1>
         <div className="flex gap-3 text-xs">
-          <Link to="/bots/new" className="underline">
+          <Link to="/bots/new" search={{ account: undefined }} className="underline">
             ربات جدید
           </Link>
           <Link to="/dashboard" className="underline text-muted-foreground">
@@ -79,10 +79,10 @@ function BotsPage() {
         const startUnits = Number(b.units) || 0;
         const points: UnitProfitPoint[] = valuations
           .map((v) => ({
-            time: Math.floor(new Date(v.t as string).getTime() / 1000),
-            value: allocated > 0 ? Number(v.value) / allocated - 1 : 0,
+            t: v.t as string,
+            equivalentUnits: allocated > 0 ? Number(v.value) / allocated : 0,
           }))
-          .filter((p) => isFinite(p.value));
+          .filter((p) => isFinite(p.equivalentUnits) && p.equivalentUnits > 0);
         const account = (data?.accounts ?? []).find((a) => a.id === b.account_id);
 
         return (
@@ -129,7 +129,13 @@ function BotsPage() {
               </div>
             </div>
 
-            {points.length > 1 && <UnitProfitChart points={points} />}
+            {points.length > 1 && (
+              <UnitProfitChart
+                points={points}
+                startUnits={1}
+                referenceSymbol={(b.funds as string[])?.[0] ?? ""}
+              />
+            )}
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] text-xs">
@@ -167,9 +173,8 @@ function BotsPage() {
 
             <div className="flex flex-wrap gap-3 border-t border-border pt-3 text-xs">
               <button
-                onClick={() =>
-                  exportTradesToExcel(
-                    `bot-${idx + 1}`,
+                onClick={() => {
+                  const sheet = XLSX.utils.json_to_sheet(
                     orders.map((o) => ({
                       زمان: new Date(o.created_at).toLocaleString("fa-IR"),
                       نماد: o.symbol,
@@ -179,8 +184,11 @@ function BotsPage() {
                       ارزش: Number(o.order_value),
                       وضعیت: o.status,
                     })),
-                  )
-                }
+                  );
+                  const wb = XLSX.utils.book_new();
+                  XLSX.utils.book_append_sheet(wb, sheet, "orders");
+                  XLSX.writeFile(wb, `bot-${idx + 1}.xlsx`);
+                }}
                 className="rounded-md border border-border px-3 py-2"
               >
                 خروجی اکسل
