@@ -7,7 +7,17 @@ import { isIranHoliday } from "@/lib/market-holidays";
 const norm = (s: string) =>
   (s ?? "").replace(/ي/g, "ی").replace(/ك/g, "ک").replace(/\s+/g, "").trim();
 
-type IncomingQuote = { bid?: number | null; ask?: number | null; last?: number | null };
+type IncomingQuote = {
+  bid?: number | null;
+  ask?: number | null;
+  last?: number | null;
+  close?: number | null;
+  pctChange?: number | null;
+  volume?: number | null;
+  tradeValue?: number | null;
+  marketCap?: number | null;
+};
+
 type IngestBody = { prices: Record<string, IncomingQuote> };
 
 const cors = {
@@ -103,6 +113,11 @@ export const Route = createFileRoute("/api/public/ingest")({
             bid: v?.bid ?? null,
             ask: v?.ask ?? null,
             last: v?.last ?? null,
+            close: v?.close ?? null,
+            pctChange: v?.pctChange ?? null,
+            volume: v?.volume ?? null,
+            tradeValue: v?.tradeValue ?? null,
+            marketCap: v?.marketCap ?? null,
           });
         }
 
@@ -117,11 +132,17 @@ export const Route = createFileRoute("/api/public/ingest")({
           bid: q.bid,
           ask: q.ask,
           last: q.last,
+          close_price: q.close,
+          pct_change: q.pctChange,
+          volume: q.volume,
+          trade_value: q.tradeValue,
+          market_cap: q.marketCap,
           fetched_at: nowIso,
         }));
         if (quoteRows.length) {
           await supabaseAdmin.from("symbol_quotes").upsert(quoteRows, { onConflict: "symbol" });
         }
+
 
         if (!isOpen) {
           return json(200, {
@@ -313,13 +334,40 @@ export const Route = createFileRoute("/api/public/ingest")({
           multi = { error: e instanceof Error ? e.message : String(e) };
         }
 
+        // فقط سیگنال‌هایی که به یک ربات فعال وصل‌اند سفارش واقعی می‌سازند
+        const { data: activeBots } = await supabaseAdmin
+          .from("strategies")
+          .select("*")
+          .eq("enabled", true);
+        const routes = new Map<string, import("@/lib/broker-orders.server").OrderRoute>();
+        for (const s of activeBots ?? []) {
+          const route = {
+            strategyId: s.id as string,
+            needsApproval: s.mode !== "auto",
+            maxOrderValue: Number(s.max_order_value),
+            maxOrdersPerDay: Number(s.max_orders_per_day),
+          };
+          const funds = ((s.funds as string[]) ?? []).map(norm);
+          if (s.kind === "pair") {
+            const match = (pairs ?? []).find(
+              (p) =>
+                funds.includes(norm(p.symbol_a)) &&
+                funds.includes(norm(p.symbol_b)),
+            );
+            if (match) routes.set(match.id, route);
+          } else {
+            routes.set("multi", route);
+          }
+        }
+
         // صف کردن سفارش‌های واقعی برای ربات (در صورت روشن بودن معامله زنده)
         let bot: unknown = null;
         try {
-          bot = await queueOrders(supabaseAdmin, botSettings, orderDrafts, now);
+          bot = await queueOrders(supabaseAdmin, botSettings, orderDrafts, now, routes);
         } catch (e) {
           bot = { error: e instanceof Error ? e.message : String(e) };
         }
+
 
         return json(200, { ok: true, at: nowIso, results, multi, bot });
       },

@@ -23,21 +23,30 @@ export async function loadBotSettings(db: any): Promise<BotSettings | null> {
   return data ?? null;
 }
 
+export type OrderRoute = {
+  strategyId: string;
+  needsApproval: boolean;
+  maxOrderValue: number;
+  maxOrdersPerDay: number;
+};
+
 /**
  * سفارش‌ها را پس از بررسی نگهبان‌های ریسک در صف می‌گذارد.
- * برمی‌گرداند: تعداد سفارش ثبت‌شده و دلیل رد شدن‌ها.
+ * فقط سیگنال‌هایی که به یک ربات فعال وصل‌اند سفارش واقعی می‌سازند.
  */
 export async function queueOrders(
   db: any,
   settings: BotSettings | null,
   drafts: OrderDraft[],
   now: Date,
+  routes: Map<string, OrderRoute>,
 ): Promise<{ queued: number; skipped: string[] }> {
   const skipped: string[] = [];
   if (!settings) return { queued: 0, skipped: ["no settings"] };
   if (!settings.live_enabled) return { queued: 0, skipped: ["live trading off"] };
   if (settings.emergency_stop) return { queued: 0, skipped: ["emergency stop"] };
   if (!drafts.length) return { queued: 0, skipped };
+  if (!routes.size) return { queued: 0, skipped: ["no active bot"] };
 
   // سقف تعداد سفارش روزانه
   const dayStart = new Date(now);
@@ -49,20 +58,28 @@ export async function queueOrders(
   let used = Number(count ?? 0);
 
   const rows: any[] = [];
+
   for (const d of drafts) {
+    const route = routes.get(d.source);
+    if (!route) {
+      skipped.push(`${d.symbol}: بدون ربات فعال`);
+      continue;
+    }
     if (!d.price || !d.quantity || d.quantity <= 0) {
       skipped.push(`${d.symbol}: invalid price/qty`);
       continue;
     }
-    if (used >= settings.max_orders_per_day) {
+    const dailyCap = Math.min(settings.max_orders_per_day, route.maxOrdersPerDay);
+    if (used >= dailyCap) {
       skipped.push(`${d.symbol}: daily order limit`);
       continue;
     }
+    const cap = Math.min(Number(settings.max_order_value), Number(route.maxOrderValue));
     const value = d.price * d.quantity;
     let qty = d.quantity;
-    if (value > Number(settings.max_order_value)) {
+    if (value > cap) {
       // به سقف مبلغ محدود می‌شود، نه اینکه کلاً رد شود
-      qty = Math.floor(Number(settings.max_order_value) / d.price);
+      qty = Math.floor(cap / d.price);
       if (qty <= 0) {
         skipped.push(`${d.symbol}: below max order value`);
         continue;
@@ -82,6 +99,8 @@ export async function queueOrders(
     }
     rows.push({
       source: d.source,
+      strategy_id: route.strategyId,
+      needs_approval: route.needsApproval,
       symbol: d.symbol,
       side: d.side,
       quantity: Math.floor(qty),
@@ -91,6 +110,7 @@ export async function queueOrders(
     });
     used += 1;
   }
+
 
   if (!rows.length) return { queued: 0, skipped };
   const { error } = await db.from("broker_orders").insert(rows);

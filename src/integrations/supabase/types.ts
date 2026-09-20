@@ -247,6 +247,27 @@ export type Database = {
         }
         Relationships: []
       }
+      fund_universe: {
+        Row: {
+          active: boolean
+          created_at: string
+          label: string | null
+          symbol: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          label?: string | null
+          symbol: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          label?: string | null
+          symbol?: string
+        }
+        Relationships: []
+      }
       isin_cache: {
         Row: {
           isin: string
@@ -529,6 +550,7 @@ export type Database = {
           allocated_capital: number
           allocation_mode: string
           band_pct: number
+          bot_name: string | null
           cash_capital: number
           created_at: string
           enabled: boolean
@@ -538,6 +560,9 @@ export type Database = {
           id: string
           kind: string
           ma_window: number
+          max_order_value: number
+          max_orders_per_day: number
+          max_price_dev_pct: number
           mode: string
           name: string
           ref_symbol: string | null
@@ -553,6 +578,7 @@ export type Database = {
           allocated_capital?: number
           allocation_mode?: string
           band_pct?: number
+          bot_name?: string | null
           cash_capital?: number
           created_at?: string
           enabled?: boolean
@@ -562,6 +588,9 @@ export type Database = {
           id?: string
           kind?: string
           ma_window?: number
+          max_order_value?: number
+          max_orders_per_day?: number
+          max_price_dev_pct?: number
           mode?: string
           name: string
           ref_symbol?: string | null
@@ -577,6 +606,7 @@ export type Database = {
           allocated_capital?: number
           allocation_mode?: string
           band_pct?: number
+          bot_name?: string | null
           cash_capital?: number
           created_at?: string
           enabled?: boolean
@@ -586,6 +616,9 @@ export type Database = {
           id?: string
           kind?: string
           ma_window?: number
+          max_order_value?: number
+          max_orders_per_day?: number
+          max_price_dev_pct?: number
           mode?: string
           name?: string
           ref_symbol?: string | null
@@ -639,23 +672,38 @@ export type Database = {
         Row: {
           ask: number | null
           bid: number | null
+          close_price: number | null
           fetched_at: string
           last: number | null
+          market_cap: number | null
+          pct_change: number | null
           symbol: string
+          trade_value: number | null
+          volume: number | null
         }
         Insert: {
           ask?: number | null
           bid?: number | null
+          close_price?: number | null
           fetched_at?: string
           last?: number | null
+          market_cap?: number | null
+          pct_change?: number | null
           symbol: string
+          trade_value?: number | null
+          volume?: number | null
         }
         Update: {
           ask?: number | null
           bid?: number | null
+          close_price?: number | null
           fetched_at?: string
           last?: number | null
+          market_cap?: number | null
+          pct_change?: number | null
           symbol?: string
+          trade_value?: number | null
+          volume?: number | null
         }
         Relationships: []
       }
