@@ -50,6 +50,7 @@ export function AuthenticatedHeader() {
           variant="ghost"
           onClick={() => setOpen((value) => (value === "account" ? null : "account"))}
           aria-expanded={open === "account"}
+          aria-label="حساب کاربری"
         >
           <UserRound />
           <span className="hidden sm:inline">حساب کاربری</span>
