@@ -229,6 +229,24 @@ export type Database = {
           },
         ]
       }
+      cc_snapshot: {
+        Row: {
+          fetched_at: string
+          id: string
+          rows: Json
+        }
+        Insert: {
+          fetched_at?: string
+          id: string
+          rows?: Json
+        }
+        Update: {
+          fetched_at?: string
+          id?: string
+          rows?: Json
+        }
+        Relationships: []
+      }
       ft_state: {
         Row: {
           band_pct: number
