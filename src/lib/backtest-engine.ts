@@ -21,12 +21,13 @@ export type BacktestResult = {
   samples: number;
 };
 
-/** نقشه‌ی زمان → قیمت برای دسترسی سریع */
+/** نقشه‌ی زمان → قیمت؛ زمان‌ها در سطل‌های یک‌دقیقه‌ای گرد می‌شوند تا نمادها هم‌تراز شوند */
+const BUCKET_MS = 60_000;
 function toMap(points: Point[]) {
   const m = new Map<number, number>();
   for (const p of points) {
     const t = new Date(p.t).getTime();
-    if (isFinite(t) && isFinite(p.price) && p.price > 0) m.set(t, p.price);
+    if (isFinite(t) && isFinite(p.price) && p.price > 0) m.set(Math.round(t / BUCKET_MS), p.price);
   }
   return m;
 }
