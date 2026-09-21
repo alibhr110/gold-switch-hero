@@ -327,6 +327,18 @@ resp = requests.post(
     timeout=30,
 )
 print(resp.status_code, resp.text[:300])
+
+# ---- بخش ۵: ارسال داده خام برای داشبورد کاوردکال ----
+try:
+    cc = requests.post(
+        "${endpoint.replace("/ingest", "/cc/ingest")}",
+        headers={"X-Ingest-Token": INGEST_TOKEN, "Content-Type": "text/plain; charset=utf-8"},
+        data=raw_text.encode("utf-8"),
+        timeout=60,
+    )
+    print("کاوردکال:", cc.status_code, cc.text[:200])
+except Exception as e:
+    print("ارسال داده کاوردکال ناموفق بود:", e)
 `;
 
 
