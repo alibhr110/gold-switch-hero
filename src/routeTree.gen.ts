@@ -14,6 +14,7 @@ import { Route as PendingRouteImport } from './routes/pending'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedCoveredCallRouteImport } from './routes/_authenticated/covered-call'
 import { Route as AuthenticatedBacktestRouteImport } from './routes/_authenticated/backtest'
 import { Route as AuthenticatedAccountsRouteImport } from './routes/_authenticated/accounts'
 import { Route as AuthenticatedBotsIndexRouteImport } from './routes/_authenticated/bots.index'
@@ -51,6 +52,12 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCoveredCallRoute =
+  AuthenticatedCoveredCallRouteImport.update({
+    id: '/covered-call',
+    path: '/covered-call',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedBacktestRoute = AuthenticatedBacktestRouteImport.update({
   id: '/backtest',
   path: '/backtest',
@@ -119,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/accounts': typeof AuthenticatedAccountsRoute
   '/backtest': typeof AuthenticatedBacktestRoute
+  '/covered-call': typeof AuthenticatedCoveredCallRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/bots/new': typeof AuthenticatedBotsNewRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
@@ -137,6 +145,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/accounts': typeof AuthenticatedAccountsRoute
   '/backtest': typeof AuthenticatedBacktestRoute
+  '/covered-call': typeof AuthenticatedCoveredCallRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/bots/new': typeof AuthenticatedBotsNewRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
@@ -157,6 +166,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/accounts': typeof AuthenticatedAccountsRoute
   '/_authenticated/backtest': typeof AuthenticatedBacktestRoute
+  '/_authenticated/covered-call': typeof AuthenticatedCoveredCallRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/bots/new': typeof AuthenticatedBotsNewRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/accounts'
     | '/backtest'
+    | '/covered-call'
     | '/dashboard'
     | '/bots/new'
     | '/api/public/ingest'
@@ -195,6 +206,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/accounts'
     | '/backtest'
+    | '/covered-call'
     | '/dashboard'
     | '/bots/new'
     | '/api/public/ingest'
@@ -214,6 +226,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/accounts'
     | '/_authenticated/backtest'
+    | '/_authenticated/covered-call'
     | '/_authenticated/dashboard'
     | '/_authenticated/bots/new'
     | '/api/public/ingest'
@@ -277,6 +290,13 @@ declare module '@tanstack/react-router' {
       path: '/dashboard'
       fullPath: '/dashboard'
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/covered-call': {
+      id: '/_authenticated/covered-call'
+      path: '/covered-call'
+      fullPath: '/covered-call'
+      preLoaderRoute: typeof AuthenticatedCoveredCallRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/backtest': {
@@ -369,6 +389,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountsRoute: typeof AuthenticatedAccountsRoute
   AuthenticatedBacktestRoute: typeof AuthenticatedBacktestRoute
+  AuthenticatedCoveredCallRoute: typeof AuthenticatedCoveredCallRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedBotsNewRoute: typeof AuthenticatedBotsNewRoute
   AuthenticatedBotsIndexRoute: typeof AuthenticatedBotsIndexRoute
@@ -377,6 +398,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountsRoute: AuthenticatedAccountsRoute,
   AuthenticatedBacktestRoute: AuthenticatedBacktestRoute,
+  AuthenticatedCoveredCallRoute: AuthenticatedCoveredCallRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedBotsNewRoute: AuthenticatedBotsNewRoute,
   AuthenticatedBotsIndexRoute: AuthenticatedBotsIndexRoute,
