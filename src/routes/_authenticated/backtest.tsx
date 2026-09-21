@@ -275,7 +275,21 @@ for row in parts[2].split(";"):
         continue
     nm = norm(c[2])
     if nm in wanted and nm not in name_of.values():
-        by_id[c[0]] = {"last": float(c[7] or 0) or None, "close": float(c[6] or 0) or None}
+        def f(i):
+            try:
+                return float(c[i] or 0) or None
+            except Exception:
+                return None
+        final_p, yest = f(6), f(13)
+        shares = f(21)
+        by_id[c[0]] = {
+            "last": f(7),
+            "close": final_p,
+            "volume": f(9),
+            "tradeValue": f(10),
+            "pctChange": round((f(7) - yest) / yest * 100, 2) if (f(7) and yest) else None,
+            "marketCap": (shares * final_p) if (shares and final_p) else None,
+        }
         name_of[c[0]] = nm
 
 # ---- بخش ۴: دفتر سفارش (ردیف اول) ----
@@ -289,10 +303,16 @@ for row in parts[3].split(";"):
 prices = {}
 for sid, nm in name_of.items():
     b = book.get(sid, {})
+    d = by_id[sid]
     prices[nm] = {
         "bid": b.get("bid"),
         "ask": b.get("ask"),
-        "last": by_id[sid]["last"] or by_id[sid]["close"],
+        "last": d["last"] or d["close"],
+        "close": d["close"],
+        "pctChange": d["pctChange"],
+        "volume": d["volume"],
+        "tradeValue": d["tradeValue"],
+        "marketCap": d["marketCap"],
     }
 
 print("نمادهای یافت‌شده:", list(prices.keys()))
