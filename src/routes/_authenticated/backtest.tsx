@@ -10,6 +10,7 @@ import { PairStatement } from "@/components/PairStatement";
 import { MultiFundCard } from "@/components/MultiFundCard";
 import { UnitProfitChart, type UnitProfitPoint } from "@/components/UnitProfitChart";
 import { exportTradesToExcel } from "@/lib/export-trades";
+import { StrategyCompareCard } from "@/components/StrategyCompareCard";
 
 const BAND_OPTIONS: number[] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.75, 1, 1.5, 2, 3];
 
@@ -170,6 +171,7 @@ function Dashboard() {
 
       <main className="mx-auto max-w-7xl px-4 py-6 space-y-6">
         <IngestSetupCard />
+        <StrategyCompareCard />
         <PriceRow
           pairs={pairs}
           quoteMap={quoteMap}
@@ -212,7 +214,14 @@ INGEST_TOKEN = "YOUR_INGEST_TOKEN"
 import time, re, requests
 
 INGEST_URL = "${endpoint}"
-SYMBOLS = ["مثقال", "عیار", "جواهر", "کهربا", "گنج", "طلا"]
+SYMBOLS_URL = "${endpoint.replace("/ingest", "/symbols")}"
+
+# فهرست نمادها از خود داشبورد خوانده می‌شود (هر نمادی که در جدول صفحه اصلی اضافه کنی)
+try:
+    SYMBOLS = requests.get(SYMBOLS_URL, timeout=20).json()["symbols"]
+except Exception as e:
+    print("خواندن فهرست نمادها ناموفق بود:", e)
+    SYMBOLS = ["مثقال", "عیار", "جواهر", "کهربا", "گنج", "طلا"]
 
 MAP = {"ك": "ک", "ي": "ی", "ى": "ی"}
 def norm(s):
