@@ -36,7 +36,7 @@ export const Route = createFileRoute("/api/public/accounts/credentials")({
         const [accRes, isinRes] = await Promise.all([
           supabaseAdmin
             .from("broker_accounts")
-            .select("id, label, username, password_enc, active")
+            .select("id, label, broker, username, password_enc, active")
             .eq("active", true),
           supabaseAdmin.from("isin_cache").select("symbol, isin"),
         ]);
