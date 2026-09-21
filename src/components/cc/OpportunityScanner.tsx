@@ -337,31 +337,21 @@ export function OpportunityScanner({
 
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4 shadow-card">
         <div className="space-y-1">
-          <p className="text-sm font-semibold">داده لحظه‌ای بازار (TSETMC)</p>
+          <p className="text-sm font-semibold">داده بازار (از دیتاگیر VPS)</p>
           <p className="text-xs text-muted-foreground">
             {live.loading
-              ? "در حال دریافت دیده‌بان بازار..."
+              ? "در حال خواندن آخرین داده..."
               : live.error
                 ? `خطا: ${live.error}`
                 : live.at
                   ? `آخرین به‌روزرسانی: ${toPersianDigits(
                       new Date(live.at).toLocaleTimeString("fa-IR"),
                     )} — ${toPersianDigits(live.count)} قرارداد اختیار خرید`
-                  : "برای بارگذاری زنجیره اختیار خرید و قیمت دارایی پایه، دکمه دریافت را بزنید."}
+                  : "داده‌ها مثل داشبورد طلا از دیتاگیر روی سرور ایران دریافت می‌شود."}
           </p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            سرور واسط (VPS ایران):
-            <input
-              type="text"
-              dir="ltr"
-              value={proxyBase}
-              onChange={(e) => setProxyBase(e.target.value)}
-              placeholder="http://87.107.5.114:8787"
-              className="h-8 w-56 rounded-md border border-input bg-background px-2 text-xs"
-            />
-          </label>
+
 
           <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
             <input
