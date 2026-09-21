@@ -95,8 +95,8 @@ services:
       SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
       INGEST_TOKEN: ${INGEST_TOKEN}
       BROKER_CRED_KEY: ${BROKER_CRED_KEY}
-    ports:
-      - "${APP_PORT:-8080}:3000"
+    expose:
+      - "3000"
 
   # Public HTTPS entry: dashboard + auth/db API behind one domain with SSL.
   # Set up with:  bash scripts/init-ssl.sh
