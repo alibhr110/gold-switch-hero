@@ -304,6 +304,7 @@ class BrokerSession:
         self.label = account.get("label") or account["id"]
         self.username = account.get("username")
         self.password = account.get("password")
+        self.urls = broker_urls(account.get("broker"))
         self.http = requests.Session()
         self.token = None
         self.last_login = 0.0
@@ -322,8 +323,8 @@ class BrokerSession:
             "User-Agent": UA,
             "Accept": "*/*",
             "Accept-Language": "fa-IR,fa;q=0.9,en;q=0.8",
-            "Origin": ONLINE_ORIGIN,
-            "Referer": ONLINE_ORIGIN + "/",
+            "Origin": self.urls["online"],
+            "Referer": self.urls["online"] + "/",
             "X-Requested-With": "XMLHttpRequest",
         }
         if json_body:
@@ -344,7 +345,7 @@ class BrokerSession:
     # ------------------------------------------------------------- کپچا
     def _get_captcha(self):
         self._throttle()
-        res = self.http.get(CAPTCHA_URL, headers=self._headers(auth=False), timeout=20)
+        res = self.http.get(self.urls["captcha"], headers=self._headers(auth=False), timeout=20)
         res.raise_for_status()
         if "image" in res.headers.get("Content-Type", ""):
             key = (res.headers.get("Captcha-Key") or res.headers.get("CaptchaKey")
@@ -394,7 +395,7 @@ class BrokerSession:
                 payload = {"UserName": self.username, "Password": self.password, "Captcha": code}
                 if key:
                     payload["CaptchaKey"] = key
-                res = self.post(LOGIN_URL, payload, auth=False)
+                res = self.post(self.urls["login"], payload, auth=False)
                 try:
                     data = res.json()
                 except ValueError:
@@ -429,7 +430,7 @@ class BrokerSession:
         balance = tradeable = None
         holdings = []
         try:
-            res = self.get(REMAIN_URL)
+            res = self.get(self.urls["remain"])
             payload = res.json() or {}
             if DEBUG_SNAPSHOT:
                 print(f"[{self.label}] remain raw:", json.dumps(payload, ensure_ascii=False)[:1500])
@@ -444,7 +445,7 @@ class BrokerSession:
         except Exception as exc:
             print(f"[{self.label}] remain:", exc)
         try:
-            res = self.get(PORTFOLIO_URL)
+            res = self.get(self.urls["portfolio"])
             payload = res.json() or {}
             if DEBUG_SNAPSHOT:
                 print(f"[{self.label}] portfolio raw:", json.dumps(payload, ensure_ascii=False)[:2000])
@@ -507,7 +508,7 @@ class BrokerSession:
             print(f"[{self.label}][dry-run]", json.dumps(payload, ensure_ascii=False))
             return "DRY-RUN", None
 
-        res = self.post(ORDER_URL, payload)
+        res = self.post(self.urls["order"], payload)
         if res.status_code in (401, 403):
             raise PermissionError("نشست منقضی شده")
         try:
@@ -588,7 +589,7 @@ class BrokerSession:
         if not broker_order_id or broker_order_id == "DRY-RUN":
             return False
         try:
-            res = self.post(CANCEL_URL, [str(broker_order_id)])
+            res = self.post(self.urls["cancel"], [str(broker_order_id)])
             data = res.json()
         except Exception as exc:
             print(f"[{self.label}] cancel:", exc)
