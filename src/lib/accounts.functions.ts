@@ -2,7 +2,12 @@ import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-export type NewAccountInput = { label: string; username: string; password: string };
+export type NewAccountInput = {
+  label: string;
+  broker?: string;
+  username: string;
+  password: string;
+};
 
 /** فهرست حساب‌ها — بدون رمز، حتی رمزنگاری‌شده. */
 export const listAccounts = createServerFn({ method: "GET" })
@@ -11,7 +16,7 @@ export const listAccounts = createServerFn({ method: "GET" })
     const { data, error } = await context.supabase
       .from("broker_accounts")
       .select(
-        "id, label, username, active, logged_in, last_login_at, last_seen_at, last_error, balance, tradeable_balance, portfolio, created_at",
+        "id, label, broker, username, active, logged_in, last_login_at, last_seen_at, last_error, balance, tradeable_balance, portfolio, created_at",
       )
       .order("created_at");
     if (error) throw new Error(error.message);
@@ -33,10 +38,11 @@ export const addAccount = createServerFn({ method: "POST" })
       .from("broker_accounts")
       .insert({
         label: data.label.trim(),
+        broker: (data.broker || "etebartaban").trim().toLowerCase(),
         username: data.username.trim(),
         password_enc,
       } as never)
-      .select("id, label, username, active")
+      .select("id, label, broker, username, active")
       .single();
     if (error) throw new Error(error.message);
     return row;
@@ -44,11 +50,15 @@ export const addAccount = createServerFn({ method: "POST" })
 
 export const updateAccount = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { id: string; label?: string; active?: boolean; password?: string }) => input)
+  .inputValidator(
+    (input: { id: string; label?: string; broker?: string; active?: boolean; password?: string }) =>
+      input,
+  )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (data.label) update["label"] = data.label.trim();
+    if (data.broker) update["broker"] = data.broker.trim().toLowerCase();
     if (typeof data.active === "boolean") update["active"] = data.active;
     if (data.password) {
       const { encryptSecret } = await import("./crypto.server");
