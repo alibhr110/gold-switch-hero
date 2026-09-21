@@ -206,7 +206,7 @@ export function OpportunityScanner({
   });
 
   // ——— داده لحظه‌ای بازار (TSETMC) ———
-  const fetchLive = useServerFn(getLiveCallOptions);
+  const fetchStored = useServerFn(getStoredCallOptions);
   const [live, setLive] = useState<{
     loading: boolean;
     error: string | null;
