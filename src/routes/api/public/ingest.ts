@@ -187,6 +187,15 @@ export const Route = createFileRoute("/api/public/ingest")({
           // ثبت نمونه نباید مانع ادامه‌ی پردازش شود
         }
 
+        // فوروارد تست زنده‌ی همه‌ی استراتژی‌ها (۱۸۶ جفت + ۵ سبد)
+        let forwardTest: unknown = null;
+        try {
+          const { runForwardTests } = await import("@/lib/forward-test.server");
+          forwardTest = await runForwardTests(supabaseAdmin, priceMap as any, norm, now);
+        } catch (e) {
+          forwardTest = { error: (e as Error).message };
+        }
+
         const { data: pairs, error: pairsErr } = await supabaseAdmin
           .from("pairs")
           .select("*");

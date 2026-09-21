@@ -11,6 +11,7 @@ import { MultiFundCard } from "@/components/MultiFundCard";
 import { UnitProfitChart, type UnitProfitPoint } from "@/components/UnitProfitChart";
 import { exportTradesToExcel } from "@/lib/export-trades";
 import { StrategyCompareCard } from "@/components/StrategyCompareCard";
+import { ForwardTestCard } from "@/components/ForwardTestCard";
 
 const BAND_OPTIONS: number[] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.75, 1, 1.5, 2, 3];
 
@@ -171,6 +172,8 @@ function Dashboard() {
 
       <main className="mx-auto max-w-7xl px-4 py-6 space-y-6">
         <IngestSetupCard />
+        <ForwardTestCard />
+
         <StrategyCompareCard />
         <PriceRow
           pairs={pairs}

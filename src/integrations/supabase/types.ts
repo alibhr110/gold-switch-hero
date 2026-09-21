@@ -226,6 +226,104 @@ export type Database = {
           },
         ]
       }
+      ft_state: {
+        Row: {
+          band_pct: number
+          funds: string[]
+          holding: string | null
+          id: string
+          kind: string
+          label: string
+          last_updated: string | null
+          ma_window: number
+          ref_symbol: string
+          start_ref_price: number | null
+          started_at: string | null
+          trades: number
+          unit_profit: number
+          units: number
+        }
+        Insert: {
+          band_pct?: number
+          funds: string[]
+          holding?: string | null
+          id: string
+          kind: string
+          label: string
+          last_updated?: string | null
+          ma_window?: number
+          ref_symbol: string
+          start_ref_price?: number | null
+          started_at?: string | null
+          trades?: number
+          unit_profit?: number
+          units?: number
+        }
+        Update: {
+          band_pct?: number
+          funds?: string[]
+          holding?: string | null
+          id?: string
+          kind?: string
+          label?: string
+          last_updated?: string | null
+          ma_window?: number
+          ref_symbol?: string
+          start_ref_price?: number | null
+          started_at?: string | null
+          trades?: number
+          unit_profit?: number
+          units?: number
+        }
+        Relationships: []
+      }
+      ft_trades: {
+        Row: {
+          buy_price: number
+          dev_pct: number | null
+          from_fund: string | null
+          id: number
+          sell_price: number | null
+          state_id: string
+          t: string
+          to_fund: string
+          units_after: number
+          units_before: number | null
+        }
+        Insert: {
+          buy_price: number
+          dev_pct?: number | null
+          from_fund?: string | null
+          id?: number
+          sell_price?: number | null
+          state_id: string
+          t?: string
+          to_fund: string
+          units_after: number
+          units_before?: number | null
+        }
+        Update: {
+          buy_price?: number
+          dev_pct?: number | null
+          from_fund?: string | null
+          id?: number
+          sell_price?: number | null
+          state_id?: string
+          t?: string
+          to_fund?: string
+          units_after?: number
+          units_before?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ft_trades_state_id_fkey"
+            columns: ["state_id"]
+            isOneToOne: false
+            referencedRelation: "ft_state"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fund_samples: {
         Row: {
           id: number
