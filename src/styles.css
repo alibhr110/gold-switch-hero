@@ -95,6 +95,11 @@
   --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
   --sidebar-border: oklch(0.929 0.013 255.508);
   --sidebar-ring: oklch(0.704 0.04 256.788);
+
+  --gradient-hero: linear-gradient(135deg, oklch(0.208 0.042 265.755) 0%, oklch(0.35 0.08 260) 100%);
+  --gradient-accent: linear-gradient(135deg, oklch(0.55 0.15 250), oklch(0.62 0.13 225));
+  --shadow-card: 0 1px 3px oklch(0.208 0.042 265.755 / 0.05), 0 4px 16px oklch(0.208 0.042 265.755 / 0.07);
+  --shadow-elevated: 0 4px 12px oklch(0.208 0.042 265.755 / 0.08), 0 12px 32px oklch(0.208 0.042 265.755 / 0.1);
 }
 
 .dark {
@@ -140,5 +145,24 @@
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  .bg-gradient-hero {
+    background-image: var(--gradient-hero);
+  }
+  .bg-gradient-accent {
+    background-image: var(--gradient-accent);
+  }
+  .shadow-card {
+    box-shadow: var(--shadow-card);
+  }
+  .shadow-elevated {
+    box-shadow: var(--shadow-elevated);
   }
 }

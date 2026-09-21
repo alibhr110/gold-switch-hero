@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { to: "/bots/new", label: "تعریف استراتژی" },
   { to: "/bots", label: "ربات‌ها" },
   { to: "/backtest", label: "تست استراتژی‌ها" },
+  { to: "/covered-call", label: "کاوردکال" },
 ] as const;
 
 export function AuthenticatedHeader() {

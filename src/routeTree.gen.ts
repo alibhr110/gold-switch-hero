@@ -14,9 +14,11 @@ import { Route as PendingRouteImport } from './routes/pending'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedCoveredCallRouteImport } from './routes/_authenticated/covered-call'
 import { Route as AuthenticatedBacktestRouteImport } from './routes/_authenticated/backtest'
 import { Route as AuthenticatedAccountsRouteImport } from './routes/_authenticated/accounts'
 import { Route as AuthenticatedBotsIndexRouteImport } from './routes/_authenticated/bots.index'
+import { Route as ApiPublicTsetmcRouteImport } from './routes/api/public/tsetmc'
 import { Route as ApiPublicSymbolsRouteImport } from './routes/api/public/symbols'
 import { Route as ApiPublicIngestRouteImport } from './routes/api/public/ingest'
 import { Route as AuthenticatedBotsNewRouteImport } from './routes/_authenticated/bots.new'
@@ -50,6 +52,12 @@ const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedCoveredCallRoute =
+  AuthenticatedCoveredCallRouteImport.update({
+    id: '/covered-call',
+    path: '/covered-call',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedBacktestRoute = AuthenticatedBacktestRouteImport.update({
   id: '/backtest',
   path: '/backtest',
@@ -64,6 +72,11 @@ const AuthenticatedBotsIndexRoute = AuthenticatedBotsIndexRouteImport.update({
   id: '/bots/',
   path: '/bots/',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiPublicTsetmcRoute = ApiPublicTsetmcRouteImport.update({
+  id: '/api/public/tsetmc',
+  path: '/api/public/tsetmc',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicSymbolsRoute = ApiPublicSymbolsRouteImport.update({
   id: '/api/public/symbols',
@@ -113,10 +126,12 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/accounts': typeof AuthenticatedAccountsRoute
   '/backtest': typeof AuthenticatedBacktestRoute
+  '/covered-call': typeof AuthenticatedCoveredCallRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/bots/new': typeof AuthenticatedBotsNewRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
   '/api/public/symbols': typeof ApiPublicSymbolsRoute
+  '/api/public/tsetmc': typeof ApiPublicTsetmcRoute
   '/bots/': typeof AuthenticatedBotsIndexRoute
   '/api/public/accounts/credentials': typeof ApiPublicAccountsCredentialsRoute
   '/api/public/accounts/report': typeof ApiPublicAccountsReportRoute
@@ -130,10 +145,12 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/accounts': typeof AuthenticatedAccountsRoute
   '/backtest': typeof AuthenticatedBacktestRoute
+  '/covered-call': typeof AuthenticatedCoveredCallRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/bots/new': typeof AuthenticatedBotsNewRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
   '/api/public/symbols': typeof ApiPublicSymbolsRoute
+  '/api/public/tsetmc': typeof ApiPublicTsetmcRoute
   '/bots': typeof AuthenticatedBotsIndexRoute
   '/api/public/accounts/credentials': typeof ApiPublicAccountsCredentialsRoute
   '/api/public/accounts/report': typeof ApiPublicAccountsReportRoute
@@ -149,10 +166,12 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/accounts': typeof AuthenticatedAccountsRoute
   '/_authenticated/backtest': typeof AuthenticatedBacktestRoute
+  '/_authenticated/covered-call': typeof AuthenticatedCoveredCallRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/bots/new': typeof AuthenticatedBotsNewRoute
   '/api/public/ingest': typeof ApiPublicIngestRoute
   '/api/public/symbols': typeof ApiPublicSymbolsRoute
+  '/api/public/tsetmc': typeof ApiPublicTsetmcRoute
   '/_authenticated/bots/': typeof AuthenticatedBotsIndexRoute
   '/api/public/accounts/credentials': typeof ApiPublicAccountsCredentialsRoute
   '/api/public/accounts/report': typeof ApiPublicAccountsReportRoute
@@ -168,10 +187,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/accounts'
     | '/backtest'
+    | '/covered-call'
     | '/dashboard'
     | '/bots/new'
     | '/api/public/ingest'
     | '/api/public/symbols'
+    | '/api/public/tsetmc'
     | '/bots/'
     | '/api/public/accounts/credentials'
     | '/api/public/accounts/report'
@@ -185,10 +206,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/accounts'
     | '/backtest'
+    | '/covered-call'
     | '/dashboard'
     | '/bots/new'
     | '/api/public/ingest'
     | '/api/public/symbols'
+    | '/api/public/tsetmc'
     | '/bots'
     | '/api/public/accounts/credentials'
     | '/api/public/accounts/report'
@@ -203,10 +226,12 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/accounts'
     | '/_authenticated/backtest'
+    | '/_authenticated/covered-call'
     | '/_authenticated/dashboard'
     | '/_authenticated/bots/new'
     | '/api/public/ingest'
     | '/api/public/symbols'
+    | '/api/public/tsetmc'
     | '/_authenticated/bots/'
     | '/api/public/accounts/credentials'
     | '/api/public/accounts/report'
@@ -222,6 +247,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   ApiPublicIngestRoute: typeof ApiPublicIngestRoute
   ApiPublicSymbolsRoute: typeof ApiPublicSymbolsRoute
+  ApiPublicTsetmcRoute: typeof ApiPublicTsetmcRoute
   ApiPublicAccountsCredentialsRoute: typeof ApiPublicAccountsCredentialsRoute
   ApiPublicAccountsReportRoute: typeof ApiPublicAccountsReportRoute
   ApiPublicBotHeartbeatRoute: typeof ApiPublicBotHeartbeatRoute
@@ -266,6 +292,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/covered-call': {
+      id: '/_authenticated/covered-call'
+      path: '/covered-call'
+      fullPath: '/covered-call'
+      preLoaderRoute: typeof AuthenticatedCoveredCallRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/backtest': {
       id: '/_authenticated/backtest'
       path: '/backtest'
@@ -286,6 +319,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/bots/'
       preLoaderRoute: typeof AuthenticatedBotsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/tsetmc': {
+      id: '/api/public/tsetmc'
+      path: '/api/public/tsetmc'
+      fullPath: '/api/public/tsetmc'
+      preLoaderRoute: typeof ApiPublicTsetmcRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/public/symbols': {
       id: '/api/public/symbols'
@@ -349,6 +389,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountsRoute: typeof AuthenticatedAccountsRoute
   AuthenticatedBacktestRoute: typeof AuthenticatedBacktestRoute
+  AuthenticatedCoveredCallRoute: typeof AuthenticatedCoveredCallRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedBotsNewRoute: typeof AuthenticatedBotsNewRoute
   AuthenticatedBotsIndexRoute: typeof AuthenticatedBotsIndexRoute
@@ -357,6 +398,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountsRoute: AuthenticatedAccountsRoute,
   AuthenticatedBacktestRoute: AuthenticatedBacktestRoute,
+  AuthenticatedCoveredCallRoute: AuthenticatedCoveredCallRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedBotsNewRoute: AuthenticatedBotsNewRoute,
   AuthenticatedBotsIndexRoute: AuthenticatedBotsIndexRoute,
@@ -372,6 +414,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   ApiPublicIngestRoute: ApiPublicIngestRoute,
   ApiPublicSymbolsRoute: ApiPublicSymbolsRoute,
+  ApiPublicTsetmcRoute: ApiPublicTsetmcRoute,
   ApiPublicAccountsCredentialsRoute: ApiPublicAccountsCredentialsRoute,
   ApiPublicAccountsReportRoute: ApiPublicAccountsReportRoute,
   ApiPublicBotHeartbeatRoute: ApiPublicBotHeartbeatRoute,
