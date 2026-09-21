@@ -214,47 +214,38 @@ export function OpportunityScanner({
     count: number;
   }>({ loading: false, error: null, at: null, count: 0 });
   const [autoRefresh, setAutoRefresh] = useLocalStorage<boolean>("cc:auto:v2", true);
-  const [proxyBase, setProxyBase] = useLocalStorage<string>("cc:proxy:v1", "http://87.107.5.114:8787");
   const liveRef = useRef<() => void>(() => {});
-
 
   const loadLive = async () => {
     setLive((s) => ({ ...s, loading: true, error: null }));
-    const apply = (newRows: typeof rows) => {
+    const apply = (newRows: typeof rows, at: string) => {
       setRows((prev) => {
         const sigma = new Map(prev.map((r) => [r.optionSymbol, r.sigmaPct]));
         return newRows.map((r) => ({ ...r, sigmaPct: sigma.get(r.optionSymbol) ?? r.sigmaPct }));
       });
-      setLive({
-        loading: false,
-        error: null,
-        at: new Date().toISOString(),
-        count: newRows.length,
-      });
+      setLive({ loading: false, error: null, at, count: newRows.length });
     };
 
-    let serverErr = "";
+    // داده از همان مسیری می‌آید که داشبورد طلا استفاده می‌کند:
+    // دیتاگیر روی VPS ایران داده را به داشبورد می‌فرستد و ما از دیتابیس می‌خوانیم.
     try {
-      const res = await fetchLive({ data: { proxyBase: proxyBase || undefined } });
+      const res = await fetchStored();
       if (!res.error && res.rows.length > 0) {
-        apply(res.rows);
+        apply(res.rows, res.fetchedAt);
         return;
       }
-      serverErr = res.error ?? "داده‌ای دریافت نشد";
-    } catch (e) {
-      serverErr = e instanceof Error ? e.message : "خطا در دریافت داده از سرور";
-    }
-
-    // سرور (خارج از ایران) به TSETMC دسترسی ندارد → تلاش مستقیم از مرورگر کاربر
-    try {
-      const { fetchCallOptionsFromBrowser } = await import("@/lib/cc/tsetmc-client");
-      apply(await fetchCallOptionsFromBrowser(proxyBase || undefined));
-
-    } catch (e) {
-      const browserErr = e instanceof Error ? e.message : String(e);
       setLive({
         loading: false,
-        error: `دسترسی به TSETMC ممکن نشد. سرور: ${serverErr} — مرورگر: ${browserErr}. اگر خارج از ایران هستید یا فیلترشکن روشن است، آن را خاموش کنید و دوباره تلاش کنید.`,
+        error:
+          res.error ??
+          "هنوز داده‌ای از دیتاگیر VPS دریافت نشده است — اسکریپت دیتاگیر را روی سرور اجرا کنید.",
+        at: null,
+        count: 0,
+      });
+    } catch (e) {
+      setLive({
+        loading: false,
+        error: e instanceof Error ? e.message : "خطا در خواندن داده",
         at: null,
         count: 0,
       });
