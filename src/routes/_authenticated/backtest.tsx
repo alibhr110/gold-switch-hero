@@ -303,10 +303,16 @@ for row in parts[3].split(";"):
 prices = {}
 for sid, nm in name_of.items():
     b = book.get(sid, {})
+    d = by_id[sid]
     prices[nm] = {
         "bid": b.get("bid"),
         "ask": b.get("ask"),
-        "last": by_id[sid]["last"] or by_id[sid]["close"],
+        "last": d["last"] or d["close"],
+        "close": d["close"],
+        "pctChange": d["pctChange"],
+        "volume": d["volume"],
+        "tradeValue": d["tradeValue"],
+        "marketCap": d["marketCap"],
     }
 
 print("نمادهای یافت‌شده:", list(prices.keys()))
