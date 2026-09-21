@@ -155,6 +155,38 @@ export const Route = createFileRoute("/api/public/ingest")({
         }
 
 
+        // ثبت نمونه‌ی قیمت برای همه‌ی صندوق‌های دریافتی (برای مقایسه‌ی استراتژی‌ها)
+        try {
+          const { data: msRow } = await supabaseAdmin
+            .from("multi_state")
+            .select("funds")
+            .eq("id", "main")
+            .maybeSingle();
+          const handled = new Set(((msRow?.funds as string[]) ?? []).map(norm));
+          const { data: lastRows } = await supabaseAdmin
+            .from("fund_samples")
+            .select("symbol, t")
+            .order("t", { ascending: false })
+            .limit(2000);
+          const lastBySymbol = new Map<string, number>();
+          for (const r of lastRows ?? []) {
+            const s = r.symbol as string;
+            if (!lastBySymbol.has(s)) lastBySymbol.set(s, new Date(r.t as string).getTime());
+          }
+          const rows: { symbol: string; t: string; price: number }[] = [];
+          for (const [symbol, q] of priceMap.entries()) {
+            if (handled.has(symbol)) continue;
+            const price = midPrice(q, true);
+            if (!price) continue;
+            const prev = lastBySymbol.get(symbol) ?? 0;
+            if (now.getTime() - prev < 240_000) continue;
+            rows.push({ symbol, t: nowIso, price });
+          }
+          if (rows.length) await supabaseAdmin.from("fund_samples").insert(rows);
+        } catch {
+          // ثبت نمونه نباید مانع ادامه‌ی پردازش شود
+        }
+
         const { data: pairs, error: pairsErr } = await supabaseAdmin
           .from("pairs")
           .select("*");
