@@ -29,16 +29,27 @@ from solve_captcha import solve_with_confidence
 DASHBOARD = "https://gold-switch-hero.lovable.app"
 INGEST_TOKEN = "PUT-YOUR-INGEST-TOKEN-HERE"
 
-BROKER = "etebartaban"
-ONLINE_ORIGIN = f"https://online.{BROKER}.ir"
-API_BASE = f"https://api2.{BROKER}.ir"
+# کارگزاری پیش‌فرض (اگر روی حساب چیزی ثبت نشده باشد).
+# همه‌ی کارگزاری‌های سامانه‌ی تدبیر همین ساختار آدرس را دارند:
+#   https://online.<broker>.ir  و  https://api2.<broker>.ir
+# مثال: etebartaban (اعتبار تابان) ، ipb (ایساتیس پویا)
+DEFAULT_BROKER = "etebartaban"
 
-CAPTCHA_URL = f"{API_BASE}/Web/V1/Authenticate/GetCaptchaImage/Captcha"
-LOGIN_URL = f"{API_BASE}/Web/V2/Authenticate/Login"
-ORDER_URL = f"{API_BASE}/Web/V1/Order/Post"
-PORTFOLIO_URL = f"{API_BASE}/Web/V1/RealtimePortfolio/Get/RealtimePortfolio?GetJustHasRemain=true"
-REMAIN_URL = f"{API_BASE}/Web/V1/Accounting/Remain"
-CANCEL_URL = f"{API_BASE}/Web/V1/Order/Delete"
+
+def broker_urls(broker):
+    slug = (broker or DEFAULT_BROKER).strip().lower()
+    api = f"https://api2.{slug}.ir"
+    return {
+        "slug": slug,
+        "online": f"https://online.{slug}.ir",
+        "api": api,
+        "captcha": f"{api}/Web/V1/Authenticate/GetCaptchaImage/Captcha",
+        "login": f"{api}/Web/V2/Authenticate/Login",
+        "order": f"{api}/Web/V1/Order/Post",
+        "portfolio": f"{api}/Web/V1/RealtimePortfolio/Get/RealtimePortfolio?GetJustHasRemain=true",
+        "remain": f"{api}/Web/V1/Accounting/Remain",
+        "cancel": f"{api}/Web/V1/Order/Delete",
+    }
 
 ORDER_SIDE_BUY = 65
 ORDER_SIDE_SELL = 86
