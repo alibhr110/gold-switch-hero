@@ -2,6 +2,12 @@
 -- Makes sure the Supabase-style roles used by the dump exist and have passwords.
 DO $$
 BEGIN
+  -- GoTrue migrations grant read access to the conventional postgres role.
+  -- Some Supabase Postgres images use supabase_admin as the bootstrap user
+  -- and do not create this compatibility role themselves.
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'postgres') THEN
+    CREATE ROLE postgres NOLOGIN NOINHERIT;
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     CREATE ROLE anon NOLOGIN NOINHERIT;
   END IF;
