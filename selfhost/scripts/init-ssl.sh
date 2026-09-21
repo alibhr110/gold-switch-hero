@@ -20,14 +20,17 @@ echo "==> Domain: $DOMAIN"
 # 1) Build the app with the final public URL baked in
 docker compose build app
 
-# 2) Placeholder self-signed certificate so nginx can start before issuance
-CERT_DIR="certbot/letsencrypt/live/$DOMAIN"
-mkdir -p "$CERT_DIR"
-if [ ! -s "$CERT_DIR/fullchain.pem" ]; then
-  openssl req -x509 -nodes -newkey rsa:2048 -days 1 \
-    -keyout "$CERT_DIR/privkey.pem" -out "$CERT_DIR/fullchain.pem" \
-    -subj "/CN=$DOMAIN"
-fi
+# 2a) Make sure the live directory exists in the shared volume
+docker compose run --rm --entrypoint sh certbot -c "mkdir -p /etc/letsencrypt/live/$DOMAIN"
+
+# 2) Placeholder self-signed certificate inside the certbot volume so nginx can start
+docker compose up -d certbot >/dev/null
+VOL="$(docker compose ps -q certbot)"
+docker run --rm --volumes-from "$VOL" alpine/openssl:latest \
+  req -x509 -nodes -newkey rsa:2048 -days 1 \
+  -keyout "/etc/letsencrypt/live/$DOMAIN/privkey.pem" \
+  -out "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" \
+  -subj "/CN=$DOMAIN" 2>/dev/null || true
 
 # 3) Render the edge config and start everything
 sed "s/__DOMAIN__/$DOMAIN/g" nginx/edge.conf.template > nginx/edge.conf
