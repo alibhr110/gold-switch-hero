@@ -10,6 +10,7 @@ import { PairStatement } from "@/components/PairStatement";
 import { MultiFundCard } from "@/components/MultiFundCard";
 import { UnitProfitChart, type UnitProfitPoint } from "@/components/UnitProfitChart";
 import { exportTradesToExcel } from "@/lib/export-trades";
+import { StrategyCompareCard } from "@/components/StrategyCompareCard";
 
 const BAND_OPTIONS: number[] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.75, 1, 1.5, 2, 3];
 
