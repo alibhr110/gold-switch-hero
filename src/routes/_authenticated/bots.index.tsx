@@ -147,13 +147,22 @@ function BotsPage() {
               </div>
             </div>
 
-            {points.length > 1 && (
-              <UnitProfitChart
-                points={points}
-                startUnits={1}
-                referenceSymbol={(b.funds as string[])?.[0] ?? ""}
-              />
-            )}
+            <div className="space-y-1">
+              <div className="text-xs text-muted-foreground">
+                نمودار سود واحدی بر مبنای صندوق {refSymbol || "—"}
+              </div>
+              {points.length > 1 ? (
+                <UnitProfitChart
+                  points={points}
+                  startUnits={baseUnits}
+                  referenceSymbol={refSymbol}
+                />
+              ) : (
+                <div className="rounded border border-border p-4 text-center text-xs text-muted-foreground">
+                  برای رسم نمودار هنوز داده کافی ثبت نشده است.
+                </div>
+              )}
+            </div>
 
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] text-xs">
