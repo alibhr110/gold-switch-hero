@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Plus, Trash2, Calculator, ArrowUp, ArrowDown, FilterX, RefreshCw } from "lucide-react";
-import { getLiveCallOptions } from "@/lib/cc/cc-market.functions";
+import { getStoredCallOptions } from "@/lib/cc/cc-market.functions";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -206,7 +206,7 @@ export function OpportunityScanner({
   });
 
   // ——— داده لحظه‌ای بازار (TSETMC) ———
-  const fetchLive = useServerFn(getLiveCallOptions);
+  const fetchStored = useServerFn(getStoredCallOptions);
   const [live, setLive] = useState<{
     loading: boolean;
     error: string | null;
@@ -214,47 +214,38 @@ export function OpportunityScanner({
     count: number;
   }>({ loading: false, error: null, at: null, count: 0 });
   const [autoRefresh, setAutoRefresh] = useLocalStorage<boolean>("cc:auto:v2", true);
-  const [proxyBase, setProxyBase] = useLocalStorage<string>("cc:proxy:v1", "http://87.107.5.114:8787");
   const liveRef = useRef<() => void>(() => {});
-
 
   const loadLive = async () => {
     setLive((s) => ({ ...s, loading: true, error: null }));
-    const apply = (newRows: typeof rows) => {
+    const apply = (newRows: typeof rows, at: string) => {
       setRows((prev) => {
         const sigma = new Map(prev.map((r) => [r.optionSymbol, r.sigmaPct]));
         return newRows.map((r) => ({ ...r, sigmaPct: sigma.get(r.optionSymbol) ?? r.sigmaPct }));
       });
-      setLive({
-        loading: false,
-        error: null,
-        at: new Date().toISOString(),
-        count: newRows.length,
-      });
+      setLive({ loading: false, error: null, at, count: newRows.length });
     };
 
-    let serverErr = "";
+    // داده از همان مسیری می‌آید که داشبورد طلا استفاده می‌کند:
+    // دیتاگیر روی VPS ایران داده را به داشبورد می‌فرستد و ما از دیتابیس می‌خوانیم.
     try {
-      const res = await fetchLive({ data: { proxyBase: proxyBase || undefined } });
+      const res = await fetchStored();
       if (!res.error && res.rows.length > 0) {
-        apply(res.rows);
+        apply(res.rows, res.fetchedAt);
         return;
       }
-      serverErr = res.error ?? "داده‌ای دریافت نشد";
-    } catch (e) {
-      serverErr = e instanceof Error ? e.message : "خطا در دریافت داده از سرور";
-    }
-
-    // سرور (خارج از ایران) به TSETMC دسترسی ندارد → تلاش مستقیم از مرورگر کاربر
-    try {
-      const { fetchCallOptionsFromBrowser } = await import("@/lib/cc/tsetmc-client");
-      apply(await fetchCallOptionsFromBrowser(proxyBase || undefined));
-
-    } catch (e) {
-      const browserErr = e instanceof Error ? e.message : String(e);
       setLive({
         loading: false,
-        error: `دسترسی به TSETMC ممکن نشد. سرور: ${serverErr} — مرورگر: ${browserErr}. اگر خارج از ایران هستید یا فیلترشکن روشن است، آن را خاموش کنید و دوباره تلاش کنید.`,
+        error:
+          res.error ??
+          "هنوز داده‌ای از دیتاگیر VPS دریافت نشده است — اسکریپت دیتاگیر را روی سرور اجرا کنید.",
+        at: null,
+        count: 0,
+      });
+    } catch (e) {
+      setLive({
+        loading: false,
+        error: e instanceof Error ? e.message : "خطا در خواندن داده",
         at: null,
         count: 0,
       });
@@ -346,31 +337,21 @@ export function OpportunityScanner({
 
       <Card className="flex flex-wrap items-center justify-between gap-3 p-4 shadow-card">
         <div className="space-y-1">
-          <p className="text-sm font-semibold">داده لحظه‌ای بازار (TSETMC)</p>
+          <p className="text-sm font-semibold">داده بازار (از دیتاگیر VPS)</p>
           <p className="text-xs text-muted-foreground">
             {live.loading
-              ? "در حال دریافت دیده‌بان بازار..."
+              ? "در حال خواندن آخرین داده..."
               : live.error
                 ? `خطا: ${live.error}`
                 : live.at
                   ? `آخرین به‌روزرسانی: ${toPersianDigits(
                       new Date(live.at).toLocaleTimeString("fa-IR"),
                     )} — ${toPersianDigits(live.count)} قرارداد اختیار خرید`
-                  : "برای بارگذاری زنجیره اختیار خرید و قیمت دارایی پایه، دکمه دریافت را بزنید."}
+                  : "داده‌ها مثل داشبورد طلا از دیتاگیر روی سرور ایران دریافت می‌شود."}
           </p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            سرور واسط (VPS ایران):
-            <input
-              type="text"
-              dir="ltr"
-              value={proxyBase}
-              onChange={(e) => setProxyBase(e.target.value)}
-              placeholder="http://87.107.5.114:8787"
-              className="h-8 w-56 rounded-md border border-input bg-background px-2 text-xs"
-            />
-          </label>
+
 
           <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
             <input

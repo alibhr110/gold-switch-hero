@@ -245,16 +245,17 @@ URLS = [
     "https://old.tsetmc.com/tsev2/data/MarketWatchPlus.aspx?h=0&r=0",
 ]
 
-parts, last_err = None, None
+parts, raw_text, last_err = None, None, None
 s = requests.Session()
 for attempt in range(3):
     for url in URLS:
         try:
             r = s.get(url, headers=HEADERS, timeout=20, verify=False)
             r.raise_for_status()
-            p = r.content.decode("utf-8", "ignore").split("@")
+            txt = r.content.decode("utf-8", "ignore")
+            p = txt.split("@")
             if len(p) > 3:
-                parts = p
+                parts, raw_text = p, txt
                 break
         except Exception as e:
             last_err = f"{url} -> {e}"
@@ -326,6 +327,18 @@ resp = requests.post(
     timeout=30,
 )
 print(resp.status_code, resp.text[:300])
+
+# ---- بخش ۵: ارسال داده خام برای داشبورد کاوردکال ----
+try:
+    cc = requests.post(
+        "${endpoint.replace("/ingest", "/cc/ingest")}",
+        headers={"X-Ingest-Token": INGEST_TOKEN, "Content-Type": "text/plain; charset=utf-8"},
+        data=raw_text.encode("utf-8"),
+        timeout=60,
+    )
+    print("کاوردکال:", cc.status_code, cc.text[:200])
+except Exception as e:
+    print("ارسال داده کاوردکال ناموفق بود:", e)
 `;
 
 

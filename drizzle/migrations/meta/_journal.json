@@ -43,6 +43,13 @@
       "when": 1789955312453,
       "tag": "0005_add_broker_to_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1789986932984,
+      "tag": "0006_create_cc_snapshot",
+      "breakpoints": true
     }
   ]
 }
