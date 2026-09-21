@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -186,9 +186,8 @@ export function ForwardTestCard() {
             </thead>
             <tbody>
               {shown.map((r, i) => (
-                <>
+                <Fragment key={r.id}>
                   <tr
-                    key={r.id}
                     onClick={() => setOpen(open === r.id ? null : r.id)}
                     className="cursor-pointer border-t border-border hover:bg-muted/40"
                   >
@@ -208,13 +207,13 @@ export function ForwardTestCard() {
                     <td className="font-mono text-muted-foreground">{fmtTime(r.lastUpdated)}</td>
                   </tr>
                   {open === r.id && (
-                    <tr key={r.id + ":d"}>
+                    <tr>
                       <td colSpan={8} className="p-0">
                         <Detail id={r.id} />
                       </td>
                     </tr>
                   )}
-                </>
+                </Fragment>
               ))}
             </tbody>
           </table>
