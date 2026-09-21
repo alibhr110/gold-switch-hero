@@ -199,6 +199,23 @@ function NewBotPage() {
               افزودن صندوق
             </button>
           </div>
+          <label className="block space-y-1 text-xs">
+            <span>صندوق مبنا (محاسبه سود واحدی)</span>
+            <select
+              value={funds.includes(refSymbol) ? refSymbol : (funds[0] ?? "")}
+              onChange={(e) => setRefSymbol(e.target.value)}
+              className={field}
+            >
+              {funds.map((f) => (
+                <option key={f} value={f}>
+                  {f}
+                </option>
+              ))}
+            </select>
+            <span className="block text-[11px] text-muted-foreground">
+              سود ربات بر حسب تعداد واحد این صندوق سنجیده می‌شود.
+            </span>
+          </label>
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
