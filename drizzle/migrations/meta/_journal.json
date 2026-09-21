@@ -36,6 +36,13 @@
       "when": 1789951006666,
       "tag": "0004_forward_test_states",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1789955312453,
+      "tag": "0005_add_broker_to_accounts",
+      "breakpoints": true
     }
   ]
 }

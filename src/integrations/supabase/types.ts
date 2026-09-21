@@ -48,6 +48,7 @@ export type Database = {
         Row: {
           active: boolean
           balance: number
+          broker: string
           created_at: string
           id: string
           label: string
@@ -64,6 +65,7 @@ export type Database = {
         Insert: {
           active?: boolean
           balance?: number
+          broker?: string
           created_at?: string
           id?: string
           label: string
@@ -80,6 +82,7 @@ export type Database = {
         Update: {
           active?: boolean
           balance?: number
+          broker?: string
           created_at?: string
           id?: string
           label?: string
