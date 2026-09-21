@@ -84,12 +84,34 @@ export const listBots = createServerFn({ method: "GET" })
       sb.from("capital_flows").select("*").order("t"),
       sb.from("strategy_valuations").select("*").order("t"),
     ]);
+    const refSymbols = Array.from(
+      new Set(
+        (stratRes.data ?? [])
+          .map((s) => (s.ref_symbol ?? (s.funds as string[])?.[0]) as string | null)
+          .filter((s): s is string => !!s),
+      ),
+    );
+    let refSamples: { symbol: string; t: string; price: number }[] = [];
+    if (refSymbols.length) {
+      const { data } = await sb
+        .from("fund_samples")
+        .select("symbol, t, price")
+        .in("symbol", refSymbols)
+        .order("t")
+        .limit(20000);
+      refSamples = (data ?? []).map((r) => ({
+        symbol: r.symbol,
+        t: r.t as string,
+        price: Number(r.price),
+      }));
+    }
     return {
       bots: stratRes.data ?? [],
       accounts: accountsRes.data ?? [],
       orders: ordersRes.data ?? [],
       flows: flowsRes.data ?? [],
       valuations: valRes.data ?? [],
+      refSamples,
     };
   });
 
