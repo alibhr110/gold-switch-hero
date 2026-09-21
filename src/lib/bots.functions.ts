@@ -7,6 +7,7 @@ export type BotInput = {
   strategyName: string;
   kind: "pair" | "multi";
   funds: string[];
+  refSymbol?: string | null;
   mode: "auto" | "manual";
   accountId: string | null;
   bandPct: number;
