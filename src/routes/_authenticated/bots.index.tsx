@@ -77,12 +77,30 @@ function BotsPage() {
           : allocated;
         const profit = currentValue - allocated;
         const startUnits = Number(b.units) || 0;
+        const refSymbol = (b.ref_symbol ?? (b.funds as string[])?.[0] ?? "") as string;
+        const refSeries = (data?.refSamples ?? [])
+          .filter((s) => s.symbol === refSymbol)
+          .map((s) => ({ ms: new Date(s.t).getTime(), price: s.price }));
+        const priceAt = (ms: number) => {
+          let best: number | null = null;
+          let bestGap = Infinity;
+          for (const s of refSeries) {
+            const gap = Math.abs(s.ms - ms);
+            if (gap < bestGap) {
+              bestGap = gap;
+              best = s.price;
+            }
+          }
+          return best;
+        };
         const points: UnitProfitPoint[] = valuations
-          .map((v) => ({
-            t: v.t as string,
-            equivalentUnits: allocated > 0 ? Number(v.value) / allocated : 0,
-          }))
+          .map((v) => {
+            const p = refSeries.length ? priceAt(new Date(v.t as string).getTime()) : null;
+            const units = p && p > 0 ? Number(v.value) / p : allocated > 0 ? Number(v.value) / allocated : 0;
+            return { t: v.t as string, equivalentUnits: units };
+          })
           .filter((p) => isFinite(p.equivalentUnits) && p.equivalentUnits > 0);
+        const baseUnits = points.length ? points[0].equivalentUnits : 1;
         const account = (data?.accounts ?? []).find((a) => a.id === b.account_id);
 
         return (
