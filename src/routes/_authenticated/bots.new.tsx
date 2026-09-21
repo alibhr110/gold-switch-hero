@@ -47,6 +47,7 @@ function NewBotPage() {
   const [kind, setKind] = useState<"pair" | "multi">("multi");
   const [funds, setFunds] = useState<string[]>(CORE_FUNDS);
   const [pick, setPick] = useState("");
+  const [refSymbol, setRefSymbol] = useState<string>(CORE_FUNDS[0]);
   const [mode, setMode] = useState<"auto" | "manual">("manual");
   const [accountId, setAccountId] = useState<string>(search.account ?? "");
   const [band, setBand] = useState(0.4);
