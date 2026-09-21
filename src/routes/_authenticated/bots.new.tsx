@@ -87,6 +87,7 @@ function NewBotPage() {
           strategyName,
           kind,
           funds,
+          refSymbol: funds.includes(refSymbol) ? refSymbol : (funds[0] ?? null),
           mode,
           accountId: accountId || null,
           bandPct: band,
