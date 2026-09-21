@@ -47,7 +47,7 @@ export const createBot = createServerFn({ method: "POST" })
         enabled: data.enabled,
         mode: data.mode,
         funds: data.funds,
-        ref_symbol: data.funds[0] ?? null,
+        ref_symbol: data.refSymbol?.trim() || data.funds[0] || null,
         band_pct: data.bandPct,
         ma_window: data.maWindow,
         sample_interval_sec: data.sampleIntervalSec,
