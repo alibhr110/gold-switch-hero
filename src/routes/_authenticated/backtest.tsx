@@ -214,7 +214,14 @@ INGEST_TOKEN = "YOUR_INGEST_TOKEN"
 import time, re, requests
 
 INGEST_URL = "${endpoint}"
-SYMBOLS = ["مثقال", "عیار", "جواهر", "کهربا", "گنج", "طلا"]
+SYMBOLS_URL = "${endpoint.replace("/ingest", "/symbols")}"
+
+# فهرست نمادها از خود داشبورد خوانده می‌شود (هر نمادی که در جدول صفحه اصلی اضافه کنی)
+try:
+    SYMBOLS = requests.get(SYMBOLS_URL, timeout=20).json()["symbols"]
+except Exception as e:
+    print("خواندن فهرست نمادها ناموفق بود:", e)
+    SYMBOLS = ["مثقال", "عیار", "جواهر", "کهربا", "گنج", "طلا"]
 
 MAP = {"ك": "ک", "ي": "ی", "ى": "ی"}
 def norm(s):
