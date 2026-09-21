@@ -29,6 +29,13 @@
       "when": 1789941817859,
       "tag": "0003_bots_and_market_table",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1789951006666,
+      "tag": "0004_forward_test_states",
+      "breakpoints": true
     }
   ]
 }
