@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 5P2zWQHmStoRC3yUMzLEh9ke8pBfg5PMEqT6N3XylhWC4eQiQnQcm4OdUiyn0Re
+\restrict q8ww6YFZAJP3YyphbvkukEqrgHoOGjRgkG9tZmEYiGe3hhfHZGKPsrHvUgwnXsO
 
 -- Dumped from database version 17.6
 -- Dumped by pg_dump version 17.9
@@ -11,13 +11,12 @@ SET statement_timeout = 0;
 SET lock_timeout = 0;
 SET idle_in_transaction_session_timeout = 0;
 SET transaction_timeout = 0;
-SET client_encoding = 'SQL_ASCII';
-SET standard_conforming_strings = off;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
 SELECT pg_catalog.set_config('search_path', '', false);
 SET check_function_bodies = false;
 SET xmloption = content;
 SET client_min_messages = warning;
-SET escape_string_warning = off;
 SET row_security = off;
 
 --
@@ -706,7 +705,7 @@ main	t	f	10000000000	10	1	2026-09-19 11:40:14.124+00
 --
 
 COPY public.broker_accounts (id, label, username, password_enc, active, logged_in, last_login_at, last_seen_at, last_error, balance, tradeable_balance, portfolio, created_at, updated_at, broker) FROM stdin;
-6c20765e-8112-4dd7-b658-b5e80e16c3bd	ماهور	2289723320	v1.dUbtXsT9swrqTcnA.8cnaK7A0fGbSX46QGsy4PHPGHl1dko1b4g==	t	t	\N	2026-09-21 11:27:29.985+00	\N	629516851	629516851	[{"value": 278867743, "symbol": "کهربا1", "quantity": 1397}, {"value": 296847936, "symbol": "زرفام1", "quantity": 2037}, {"value": 47499056, "symbol": "تابان1", "quantity": 3697}]	2026-09-19 10:52:04.755489+00	2026-09-21 11:27:29.985+00	etebartaban
+6c20765e-8112-4dd7-b658-b5e80e16c3bd	ماهور	2289723320	v1.dUbtXsT9swrqTcnA.8cnaK7A0fGbSX46QGsy4PHPGHl1dko1b4g==	t	t	\N	2026-09-21 11:28:32.707+00	\N	629516851	629516851	[{"value": 278867743, "symbol": "کهربا1", "quantity": 1397}, {"value": 296847936, "symbol": "زرفام1", "quantity": 2037}, {"value": 47499056, "symbol": "تابان1", "quantity": 3697}]	2026-09-19 10:52:04.755489+00	2026-09-21 11:28:32.707+00	etebartaban
 \.
 
 
@@ -8011,44 +8010,44 @@ COPY public.fund_universe (symbol, label, active, created_at) FROM stdin;
 --
 
 COPY public.isin_cache (symbol, isin, updated_at) FROM stdin;
-کهربا1	IRTKROBA0001	2026-09-21 11:27:29.985+00
-زرفام1	IRTKZFAM0001	2026-09-21 11:27:29.985+00
-تابان1	IRO1TBAN0001	2026-09-21 11:27:29.985+00
-گنج	IRTKGANJ0001	2026-09-21 11:27:29.985+00
-مثقال	IRTKZARA0001	2026-09-21 11:27:29.985+00
-جواهر	IRTKJAVA0001	2026-09-21 11:27:29.985+00
-عیار	IRTKMOFD0001	2026-09-21 11:27:29.985+00
-طلا	IRTKLOTF0001	2026-09-21 11:27:29.985+00
-کهربا	IRTKROBA0001	2026-09-21 11:27:29.985+00
-رز ترنج	IRTKROSE0001	2026-09-21 11:27:29.985+00
-گوهر	IRTKKIAN0001	2026-09-21 11:27:29.985+00
-ریتون	IRTKRITO0001	2026-09-21 11:27:29.985+00
-آتش	IRTKATSH0001	2026-09-21 11:27:29.985+00
-گلدا	IRTKGOLD0001	2026-09-21 11:27:29.985+00
-درخشان	IRTKDRKS0001	2026-09-21 11:27:29.985+00
-زروان	IRTKZARV0001	2026-09-21 11:27:29.985+00
-زمرد	IRTKZOMR0001	2026-09-21 11:27:29.985+00
-زر	IRTKZARF0001	2026-09-21 11:27:29.985+00
-آلتون	IRTKALTN0001	2026-09-21 11:27:29.985+00
-جام طلا	IRTKJAMF0001	2026-09-21 11:27:29.985+00
-زرفام	IRTKZFAM0001	2026-09-21 11:27:29.985+00
-تابش	IRTKTABA0001	2026-09-21 11:27:29.985+00
-قیراط	IRTKGHIR0001	2026-09-21 11:27:29.985+00
-ناب	IRTKNAAB0001	2026-09-21 11:27:29.985+00
-امرالد	IRTKEMRL0001	2026-09-21 11:27:29.985+00
-لیان	IRTKLIAN0001	2026-09-21 11:27:29.985+00
-رزگلد	IRTKROZG0001	2026-09-21 11:27:29.985+00
-نفیس	IRTKNAFS0001	2026-09-21 11:27:29.985+00
-زرگر	IRTKZARG0001	2026-09-21 11:27:29.985+00
-میراث	IRTKMIRA0001	2026-09-21 11:27:29.985+00
-نگین فارس	IRTKNGIN0001	2026-09-21 11:27:29.985+00
-مهرگلد	IRTKMHGL0001	2026-09-21 11:27:29.985+00
-زریران	IRTKZARI0001	2026-09-21 11:27:29.985+00
-همیان	IRTKHAMY0001	2026-09-21 11:27:29.985+00
-قلک گلد	IRTKGHLK0001	2026-09-21 11:27:29.985+00
-درنا	IRTKDORN0001	2026-09-21 11:27:29.985+00
-گلدیس	IRTKGOLN0001	2026-09-21 11:27:29.985+00
-دفینه	IRTKDAFI0001	2026-09-21 11:27:29.985+00
+کهربا1	IRTKROBA0001	2026-09-21 11:28:32.707+00
+زرفام1	IRTKZFAM0001	2026-09-21 11:28:32.707+00
+تابان1	IRO1TBAN0001	2026-09-21 11:28:32.707+00
+گنج	IRTKGANJ0001	2026-09-21 11:28:32.707+00
+مثقال	IRTKZARA0001	2026-09-21 11:28:32.707+00
+جواهر	IRTKJAVA0001	2026-09-21 11:28:32.707+00
+عیار	IRTKMOFD0001	2026-09-21 11:28:32.707+00
+طلا	IRTKLOTF0001	2026-09-21 11:28:32.707+00
+کهربا	IRTKROBA0001	2026-09-21 11:28:32.707+00
+رز ترنج	IRTKROSE0001	2026-09-21 11:28:32.707+00
+گوهر	IRTKKIAN0001	2026-09-21 11:28:32.707+00
+ریتون	IRTKRITO0001	2026-09-21 11:28:32.707+00
+آتش	IRTKATSH0001	2026-09-21 11:28:32.707+00
+گلدا	IRTKGOLD0001	2026-09-21 11:28:32.707+00
+درخشان	IRTKDRKS0001	2026-09-21 11:28:32.707+00
+زروان	IRTKZARV0001	2026-09-21 11:28:32.707+00
+زمرد	IRTKZOMR0001	2026-09-21 11:28:32.707+00
+زر	IRTKZARF0001	2026-09-21 11:28:32.707+00
+آلتون	IRTKALTN0001	2026-09-21 11:28:32.707+00
+جام طلا	IRTKJAMF0001	2026-09-21 11:28:32.707+00
+زرفام	IRTKZFAM0001	2026-09-21 11:28:32.707+00
+تابش	IRTKTABA0001	2026-09-21 11:28:32.707+00
+قیراط	IRTKGHIR0001	2026-09-21 11:28:32.707+00
+ناب	IRTKNAAB0001	2026-09-21 11:28:32.707+00
+امرالد	IRTKEMRL0001	2026-09-21 11:28:32.707+00
+لیان	IRTKLIAN0001	2026-09-21 11:28:32.707+00
+رزگلد	IRTKROZG0001	2026-09-21 11:28:32.707+00
+نفیس	IRTKNAFS0001	2026-09-21 11:28:32.707+00
+زرگر	IRTKZARG0001	2026-09-21 11:28:32.707+00
+میراث	IRTKMIRA0001	2026-09-21 11:28:32.707+00
+نگین فارس	IRTKNGIN0001	2026-09-21 11:28:32.707+00
+مهرگلد	IRTKMHGL0001	2026-09-21 11:28:32.707+00
+زریران	IRTKZARI0001	2026-09-21 11:28:32.707+00
+همیان	IRTKHAMY0001	2026-09-21 11:28:32.707+00
+قلک گلد	IRTKGHLK0001	2026-09-21 11:28:32.707+00
+درنا	IRTKDORN0001	2026-09-21 11:28:32.707+00
+گلدیس	IRTKGOLN0001	2026-09-21 11:28:32.707+00
+دفینه	IRTKDAFI0001	2026-09-21 11:28:32.707+00
 \.
 
 
@@ -8101,15 +8100,6 @@ mesghal-ganj	مثقال	گنج	مثقال / گنج	20	0.4	0.24	300	50000000	t	20
 ayar-ganj	عیار	گنج	عیار / گنج	20	0.4	0.24	300	50000000	t	2026-07-24 18:08:35.464273+00
 java-ganj	جواهر	گنج	جواهر / گنج	20	0.4	0.24	300	50000000	t	2026-07-24 18:08:35.464273+00
 kahroba-java	کهربا	جواهر	کهربا / جواهر	20	0.4	0.24	300	50000000	t	2026-07-24 18:08:35.464273+00
-\.
-
-
---
--- Data for Name: profiles; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.profiles (id, email, approved, created_at) FROM stdin;
-e822b6a9-be2b-457e-bd3f-3dc6f8bdbcff	alibahriyeh26@gmail.com	t	2026-09-18 10:31:48.894288+00
 \.
 
 
@@ -14837,15 +14827,6 @@ COPY public.trades (id, pair_id, t, from_side, to_side, sell_price, buy_price, u
 
 
 --
--- Data for Name: user_roles; Type: TABLE DATA; Schema: public; Owner: -
---
-
-COPY public.user_roles (id, user_id, role) FROM stdin;
-0d89ae11-344e-4af9-9549-5ac9f16ab0d4	e822b6a9-be2b-457e-bd3f-3dc6f8bdbcff	admin
-\.
-
-
---
 -- Name: broker_orders_id_seq; Type: SEQUENCE SET; Schema: public; Owner: -
 --
 
@@ -15511,5 +15492,5 @@ CREATE POLICY "valuations authenticated read" ON public.strategy_valuations FOR 
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 5P2zWQHmStoRC3yUMzLEh9ke8pBfg5PMEqT6N3XylhWC4eQiQnQcm4OdUiyn0Re
+\unrestrict q8ww6YFZAJP3YyphbvkukEqrgHoOGjRgkG9tZmEYiGe3hhfHZGKPsrHvUgwnXsO
 
