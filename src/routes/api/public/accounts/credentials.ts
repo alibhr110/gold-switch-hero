@@ -47,6 +47,7 @@ export const Route = createFileRoute("/api/public/accounts/credentials")({
             accounts.push({
               id: a.id,
               label: a.label,
+              broker: (a as { broker?: string }).broker || "etebartaban",
               username: a.username,
               password: await decryptSecret(a.password_enc as string),
             });
