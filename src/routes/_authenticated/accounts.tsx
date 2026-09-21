@@ -30,6 +30,18 @@ const COLORS = ["#eab308", "#0ea5e9", "#22c55e", "#f97316", "#a855f7", "#ef4444"
 
 type Holding = { symbol?: string; quantity?: number; value?: number };
 
+// کارگزاری‌های سامانه‌ی تدبیر — آدرس همه به شکل api2.<slug>.ir است
+const BROKERS: { slug: string; name: string }[] = [
+  { slug: "etebartaban", name: "اعتبار تابان" },
+  { slug: "ipb", name: "ایساتیس پویا" },
+  { slug: "emofid", name: "مفید" },
+  { slug: "agah", name: "آگاه" },
+  { slug: "refahbroker", name: "رفاه" },
+  { slug: "khbb", name: "خبرگان سهام" },
+];
+const brokerName = (slug?: string | null) =>
+  BROKERS.find((b) => b.slug === slug)?.name ?? slug ?? "—";
+
 function Donut({ holdings }: { holdings: Holding[] }) {
   const total = holdings.reduce((a, h) => a + Number(h.value ?? 0), 0);
   if (!total) return null;
@@ -87,14 +99,23 @@ function AccountsPage() {
   const { data: botData } = useQuery({ queryKey: ["bots"], queryFn: () => fetchBots() });
 
   const [label, setLabel] = useState("");
-  const [broker, setBroker] = useState("اعتبار تابان");
+  const [broker, setBroker] = useState("etebartaban");
+  const [customBroker, setCustomBroker] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
 
   const invalidate = () => qc.invalidateQueries({ queryKey: ["accounts"] });
   const addMut = useMutation({
-    mutationFn: () => add({ data: { label: `${label} — ${broker}`, username, password } }),
+    mutationFn: () =>
+      add({
+        data: {
+          label,
+          broker: broker === "custom" ? customBroker : broker,
+          username,
+          password,
+        },
+      }),
     onSuccess: () => {
       setLabel("");
       setUsername("");
@@ -135,12 +156,29 @@ function AccountsPage() {
           onChange={(e) => setLabel(e.target.value)}
           className="rounded-md border border-border bg-background px-2 py-2 text-sm"
         />
-        <input
-          placeholder="نام کارگزاری"
-          value={broker}
-          onChange={(e) => setBroker(e.target.value)}
-          className="rounded-md border border-border bg-background px-2 py-2 text-sm"
-        />
+        <div className="space-y-1">
+          <select
+            value={broker}
+            onChange={(e) => setBroker(e.target.value)}
+            className="w-full rounded-md border border-border bg-background px-2 py-2 text-sm"
+          >
+            {BROKERS.map((b) => (
+              <option key={b.slug} value={b.slug}>
+                {b.name}
+              </option>
+            ))}
+            <option value="custom">کارگزاری دیگر (تدبیر)…</option>
+          </select>
+          {broker === "custom" && (
+            <input
+              placeholder="مثلاً ipb"
+              dir="ltr"
+              value={customBroker}
+              onChange={(e) => setCustomBroker(e.target.value)}
+              className="w-full rounded-md border border-border bg-background px-2 py-2 text-sm"
+            />
+          )}
+        </div>
         <input
           placeholder="نام کاربری"
           dir="ltr"
@@ -175,7 +213,9 @@ function AccountsPage() {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="text-sm font-semibold">
                   {a.label}{" "}
-                  <span className="text-xs font-normal text-muted-foreground">({a.username})</span>
+                  <span className="text-xs font-normal text-muted-foreground">
+                    ({a.username}) — {brokerName((a as { broker?: string }).broker)}
+                  </span>
                 </div>
                 <span className={a.logged_in ? "text-xs text-emerald-500" : "text-xs text-muted-foreground"}>
                   {a.logged_in ? "متصل به کارگزاری" : "قطع"}
