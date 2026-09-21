@@ -1,0 +1,24 @@
+# Build and run the dashboard on your own server (plain Node.js, no Cloudflare).
+FROM node:22-bookworm-slim AS build
+WORKDIR /app
+
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_PUBLISHABLE_KEY
+ARG VITE_SUPABASE_PROJECT_ID=selfhosted
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
+    VITE_SUPABASE_PUBLISHABLE_KEY=$VITE_SUPABASE_PUBLISHABLE_KEY \
+    VITE_SUPABASE_PROJECT_ID=$VITE_SUPABASE_PROJECT_ID
+
+COPY package.json bun.lock* package-lock.json* ./
+RUN npm install --no-audit --no-fund
+
+COPY . .
+# node-server preset (see selfhost/vite.selfhost.config.ts)
+RUN npx vite build --config selfhost/vite.selfhost.config.ts
+
+FROM node:22-bookworm-slim AS runtime
+WORKDIR /app
+ENV NODE_ENV=production PORT=3000
+COPY --from=build /app/.output ./.output
+EXPOSE 3000
+CMD ["node", ".output/server/index.mjs"]
