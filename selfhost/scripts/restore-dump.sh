@@ -14,6 +14,10 @@ until docker compose exec -T -e PGPASSWORD="$PGPW" db pg_isready -U "$DBUSER" >/
 docker compose exec -T -e PGPASSWORD="$PGPW" db \
   psql -v ON_ERROR_STOP=0 -U "$DBUSER" -d postgres < dump/public_full.sql
 
+# pg_dump does not reliably retain the role grants expected by the Data API.
+# Apply them after every restore so RLS-protected tables are reachable again.
+bash scripts/fix-data-access.sh
+
 echo
 echo "done. tables:"
 docker compose exec -T -e PGPASSWORD="$PGPW" db \
