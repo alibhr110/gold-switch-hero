@@ -4,12 +4,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+PGPW="$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)"
+DBUSER="supabase_admin"
+
 docker compose up -d db
 echo "waiting for database..."
-until docker compose exec -T db pg_isready -U postgres >/dev/null 2>&1; do sleep 2; done
+until docker compose exec -T -e PGPASSWORD="$PGPW" db pg_isready -U "$DBUSER" >/dev/null 2>&1; do sleep 2; done
 
-docker compose exec -T db psql -v ON_ERROR_STOP=0 -U postgres -d postgres < dump/public_full.sql
+docker compose exec -T -e PGPASSWORD="$PGPW" db \
+  psql -v ON_ERROR_STOP=0 -U "$DBUSER" -d postgres < dump/public_full.sql
 
 echo
 echo "done. tables:"
-docker compose exec -T db psql -U postgres -d postgres -c "\dt public.*"
+docker compose exec -T -e PGPASSWORD="$PGPW" db \
+  psql -U "$DBUSER" -d postgres -c "\dt public.*"
