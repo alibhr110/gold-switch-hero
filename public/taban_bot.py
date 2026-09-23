@@ -26,7 +26,7 @@ import requests
 from solve_captcha import solve_with_confidence
 
 # ---------------------------------------------------------------- تنظیمات
-DASHBOARD = "https://gold-switch-hero.lovable.app"
+DASHBOARD = os.environ.get("DASHBOARD_URL", "https://jambodashboard.ir").rstrip("/")
 INGEST_TOKEN = "PUT-YOUR-INGEST-TOKEN-HERE"
 
 # کارگزاری پیش‌فرض (اگر روی حساب چیزی ثبت نشده باشد).

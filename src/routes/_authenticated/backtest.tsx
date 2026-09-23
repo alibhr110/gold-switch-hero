@@ -209,7 +209,7 @@ function Dashboard() {
 
 function IngestSetupCard() {
   const [open, setOpen] = useState(false);
-  const endpoint = "https://project--9affff7f-b88e-47b6-8eca-297fb25ac298-dev.lovable.app/api/public/ingest";
+  const endpoint = "https://jambodashboard.ir/api/public/ingest";
   const script = `# فقط این خط را با توکن خودت پر کن
 INGEST_TOKEN = "YOUR_INGEST_TOKEN"
 
