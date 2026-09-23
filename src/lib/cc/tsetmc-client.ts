@@ -44,10 +44,16 @@ export async function fetchCallOptionsFromBrowser(proxyBase?: string): Promise<O
   }
 
 
+  const pageIsHttps =
+    typeof window !== "undefined" && window.location.protocol === "https:";
+
   for (const base of TSETMC_URLS.slice(0, 2)) {
     for (const wrap of PROXIES) {
+      const target = wrap(base);
+      // روی صفحه‌ی https نمی‌توان به آدرس http وصل شد (Mixed Content)
+      if (pageIsHttps && target.startsWith("http://")) continue;
       try {
-        const res = await fetch(wrap(base), {
+        const res = await fetch(target, {
           signal: AbortSignal.timeout(12000),
         });
         if (!res.ok) {
