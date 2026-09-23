@@ -67,8 +67,14 @@ docker compose ps
 در اسکریپت‌های پایتون این دو مقدار را عوض کنید:
 
 ```
-INGEST_URL = "http://آی‌پی‌سرور/api/public/ingest"
+INGEST_URL = "https://jambodashboard.ir/api/public/ingest"
 TOKEN      = مقدار INGEST_TOKEN از فایل .env
+```
+
+در فایل ربات معامله‌گر نیز آدرس داشبورد باید این مقدار باشد:
+
+```
+DASHBOARD_URL=https://jambodashboard.ir
 ```
 
 ## ۶) پشتیبان‌گیری روزانه
