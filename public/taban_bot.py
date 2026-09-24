@@ -27,7 +27,7 @@ from solve_captcha import solve_with_confidence
 
 # ---------------------------------------------------------------- تنظیمات
 DASHBOARD = os.environ.get("DASHBOARD_URL", "https://jambodashboard.ir").rstrip("/")
-INGEST_TOKEN = "PUT-YOUR-INGEST-TOKEN-HERE"
+INGEST_TOKEN = os.environ.get("INGEST_TOKEN", "").strip()
 
 # کارگزاری پیش‌فرض (اگر روی حساب چیزی ثبت نشده باشد).
 # همه‌ی کارگزاری‌های سامانه‌ی تدبیر همین ساختار آدرس را دارند:
@@ -628,6 +628,10 @@ def load_accounts(sessions):
 
 
 def main():
+    if not INGEST_TOKEN:
+        raise RuntimeError("INGEST_TOKEN تنظیم نشده است")
+
+    print(f"[startup] dashboard={DASHBOARD}", flush=True)
     sessions = {}
     last_beat = 0.0
     last_accounts = 0.0
