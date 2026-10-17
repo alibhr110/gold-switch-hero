@@ -9,29 +9,33 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as PendingRouteImport } from './routes/pending'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as AuthenticatedCoveredCallRouteImport } from './routes/_authenticated/covered-call'
-import { Route as AuthenticatedBacktestRouteImport } from './routes/_authenticated/backtest'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as PendingRouteImport } from './routes/pending'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedAccountsRouteImport } from './routes/_authenticated/accounts'
+import { Route as AuthenticatedBacktestRouteImport } from './routes/_authenticated/backtest'
+import { Route as AuthenticatedCoveredCallRouteImport } from './routes/_authenticated/covered-call'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedBotsIndexRouteImport } from './routes/_authenticated/bots.index'
-import { Route as ApiPublicTsetmcRouteImport } from './routes/api/public/tsetmc'
-import { Route as ApiPublicSymbolsRouteImport } from './routes/api/public/symbols'
-import { Route as ApiPublicIngestRouteImport } from './routes/api/public/ingest'
 import { Route as AuthenticatedBotsNewRouteImport } from './routes/_authenticated/bots.new'
-import { Route as ApiPublicOrdersReportRouteImport } from './routes/api/public/orders/report'
-import { Route as ApiPublicOrdersPendingRouteImport } from './routes/api/public/orders/pending'
-import { Route as ApiPublicCcIngestRouteImport } from './routes/api/public/cc/ingest'
-import { Route as ApiPublicBotHeartbeatRouteImport } from './routes/api/public/bot/heartbeat'
-import { Route as ApiPublicAccountsReportRouteImport } from './routes/api/public/accounts/report'
+import { Route as ApiPublicIngestRouteImport } from './routes/api/public/ingest'
+import { Route as ApiPublicSymbolsRouteImport } from './routes/api/public/symbols'
+import { Route as ApiPublicTsetmcRouteImport } from './routes/api/public/tsetmc'
 import { Route as ApiPublicAccountsCredentialsRouteImport } from './routes/api/public/accounts/credentials'
+import { Route as ApiPublicAccountsReportRouteImport } from './routes/api/public/accounts/report'
+import { Route as ApiPublicBotHeartbeatRouteImport } from './routes/api/public/bot/heartbeat'
+import { Route as ApiPublicCcIngestRouteImport } from './routes/api/public/cc/ingest'
+import { Route as ApiPublicOrdersPendingRouteImport } from './routes/api/public/orders/pending'
+import { Route as ApiPublicOrdersReportRouteImport } from './routes/api/public/orders/report'
 
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PendingRoute = PendingRouteImport.update({
@@ -39,18 +43,19 @@ const PendingRoute = PendingRouteImport.update({
   path: '/pending',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
+const AuthenticatedAccountsRoute = AuthenticatedAccountsRouteImport.update({
+  id: '/accounts',
+  path: '/accounts',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
+const AuthenticatedBacktestRoute = AuthenticatedBacktestRouteImport.update({
+  id: '/backtest',
+  path: '/backtest',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCoveredCallRoute =
@@ -59,14 +64,9 @@ const AuthenticatedCoveredCallRoute =
     path: '/covered-call',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedBacktestRoute = AuthenticatedBacktestRouteImport.update({
-  id: '/backtest',
-  path: '/backtest',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAccountsRoute = AuthenticatedAccountsRouteImport.update({
-  id: '/accounts',
-  path: '/accounts',
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedBotsIndexRoute = AuthenticatedBotsIndexRouteImport.update({
@@ -74,9 +74,14 @@ const AuthenticatedBotsIndexRoute = AuthenticatedBotsIndexRouteImport.update({
   path: '/bots/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ApiPublicTsetmcRoute = ApiPublicTsetmcRouteImport.update({
-  id: '/api/public/tsetmc',
-  path: '/api/public/tsetmc',
+const AuthenticatedBotsNewRoute = AuthenticatedBotsNewRouteImport.update({
+  id: '/bots/new',
+  path: '/bots/new',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiPublicIngestRoute = ApiPublicIngestRouteImport.update({
+  id: '/api/public/ingest',
+  path: '/api/public/ingest',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicSymbolsRoute = ApiPublicSymbolsRouteImport.update({
@@ -84,39 +89,9 @@ const ApiPublicSymbolsRoute = ApiPublicSymbolsRouteImport.update({
   path: '/api/public/symbols',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicIngestRoute = ApiPublicIngestRouteImport.update({
-  id: '/api/public/ingest',
-  path: '/api/public/ingest',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedBotsNewRoute = AuthenticatedBotsNewRouteImport.update({
-  id: '/bots/new',
-  path: '/bots/new',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const ApiPublicOrdersReportRoute = ApiPublicOrdersReportRouteImport.update({
-  id: '/api/public/orders/report',
-  path: '/api/public/orders/report',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicOrdersPendingRoute = ApiPublicOrdersPendingRouteImport.update({
-  id: '/api/public/orders/pending',
-  path: '/api/public/orders/pending',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicCcIngestRoute = ApiPublicCcIngestRouteImport.update({
-  id: '/api/public/cc/ingest',
-  path: '/api/public/cc/ingest',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicBotHeartbeatRoute = ApiPublicBotHeartbeatRouteImport.update({
-  id: '/api/public/bot/heartbeat',
-  path: '/api/public/bot/heartbeat',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicAccountsReportRoute = ApiPublicAccountsReportRouteImport.update({
-  id: '/api/public/accounts/report',
-  path: '/api/public/accounts/report',
+const ApiPublicTsetmcRoute = ApiPublicTsetmcRouteImport.update({
+  id: '/api/public/tsetmc',
+  path: '/api/public/tsetmc',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiPublicAccountsCredentialsRoute =
@@ -125,6 +100,31 @@ const ApiPublicAccountsCredentialsRoute =
     path: '/api/public/accounts/credentials',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicAccountsReportRoute = ApiPublicAccountsReportRouteImport.update({
+  id: '/api/public/accounts/report',
+  path: '/api/public/accounts/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicBotHeartbeatRoute = ApiPublicBotHeartbeatRouteImport.update({
+  id: '/api/public/bot/heartbeat',
+  path: '/api/public/bot/heartbeat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicCcIngestRoute = ApiPublicCcIngestRouteImport.update({
+  id: '/api/public/cc/ingest',
+  path: '/api/public/cc/ingest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOrdersPendingRoute = ApiPublicOrdersPendingRouteImport.update({
+  id: '/api/public/orders/pending',
+  path: '/api/public/orders/pending',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicOrdersReportRoute = ApiPublicOrdersReportRouteImport.update({
+  id: '/api/public/orders/report',
+  path: '/api/public/orders/report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -270,18 +270,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/pending': {
-      id: '/pending'
-      path: '/pending'
-      fullPath: '/pending'
-      preLoaderRoute: typeof PendingRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -291,25 +284,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/pending': {
+      id: '/pending'
+      path: '/pending'
+      fullPath: '/pending'
+      preLoaderRoute: typeof PendingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/dashboard': {
-      id: '/_authenticated/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/covered-call': {
-      id: '/_authenticated/covered-call'
-      path: '/covered-call'
-      fullPath: '/covered-call'
-      preLoaderRoute: typeof AuthenticatedCoveredCallRouteImport
+    '/_authenticated/accounts': {
+      id: '/_authenticated/accounts'
+      path: '/accounts'
+      fullPath: '/accounts'
+      preLoaderRoute: typeof AuthenticatedAccountsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/backtest': {
@@ -319,11 +312,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBacktestRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/accounts': {
-      id: '/_authenticated/accounts'
-      path: '/accounts'
-      fullPath: '/accounts'
-      preLoaderRoute: typeof AuthenticatedAccountsRouteImport
+    '/_authenticated/covered-call': {
+      id: '/_authenticated/covered-call'
+      path: '/covered-call'
+      fullPath: '/covered-call'
+      preLoaderRoute: typeof AuthenticatedCoveredCallRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/bots/': {
@@ -333,11 +333,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBotsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/api/public/tsetmc': {
-      id: '/api/public/tsetmc'
-      path: '/api/public/tsetmc'
-      fullPath: '/api/public/tsetmc'
-      preLoaderRoute: typeof ApiPublicTsetmcRouteImport
+    '/_authenticated/bots/new': {
+      id: '/_authenticated/bots/new'
+      path: '/bots/new'
+      fullPath: '/bots/new'
+      preLoaderRoute: typeof AuthenticatedBotsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/ingest': {
+      id: '/api/public/ingest'
+      path: '/api/public/ingest'
+      fullPath: '/api/public/ingest'
+      preLoaderRoute: typeof ApiPublicIngestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/symbols': {
@@ -347,46 +354,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSymbolsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/ingest': {
-      id: '/api/public/ingest'
-      path: '/api/public/ingest'
-      fullPath: '/api/public/ingest'
-      preLoaderRoute: typeof ApiPublicIngestRouteImport
+    '/api/public/tsetmc': {
+      id: '/api/public/tsetmc'
+      path: '/api/public/tsetmc'
+      fullPath: '/api/public/tsetmc'
+      preLoaderRoute: typeof ApiPublicTsetmcRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/bots/new': {
-      id: '/_authenticated/bots/new'
-      path: '/bots/new'
-      fullPath: '/bots/new'
-      preLoaderRoute: typeof AuthenticatedBotsNewRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/api/public/orders/report': {
-      id: '/api/public/orders/report'
-      path: '/api/public/orders/report'
-      fullPath: '/api/public/orders/report'
-      preLoaderRoute: typeof ApiPublicOrdersReportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/orders/pending': {
-      id: '/api/public/orders/pending'
-      path: '/api/public/orders/pending'
-      fullPath: '/api/public/orders/pending'
-      preLoaderRoute: typeof ApiPublicOrdersPendingRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/cc/ingest': {
-      id: '/api/public/cc/ingest'
-      path: '/api/public/cc/ingest'
-      fullPath: '/api/public/cc/ingest'
-      preLoaderRoute: typeof ApiPublicCcIngestRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/bot/heartbeat': {
-      id: '/api/public/bot/heartbeat'
-      path: '/api/public/bot/heartbeat'
-      fullPath: '/api/public/bot/heartbeat'
-      preLoaderRoute: typeof ApiPublicBotHeartbeatRouteImport
+    '/api/public/accounts/credentials': {
+      id: '/api/public/accounts/credentials'
+      path: '/api/public/accounts/credentials'
+      fullPath: '/api/public/accounts/credentials'
+      preLoaderRoute: typeof ApiPublicAccountsCredentialsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/accounts/report': {
@@ -396,11 +375,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicAccountsReportRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/accounts/credentials': {
-      id: '/api/public/accounts/credentials'
-      path: '/api/public/accounts/credentials'
-      fullPath: '/api/public/accounts/credentials'
-      preLoaderRoute: typeof ApiPublicAccountsCredentialsRouteImport
+    '/api/public/bot/heartbeat': {
+      id: '/api/public/bot/heartbeat'
+      path: '/api/public/bot/heartbeat'
+      fullPath: '/api/public/bot/heartbeat'
+      preLoaderRoute: typeof ApiPublicBotHeartbeatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/cc/ingest': {
+      id: '/api/public/cc/ingest'
+      path: '/api/public/cc/ingest'
+      fullPath: '/api/public/cc/ingest'
+      preLoaderRoute: typeof ApiPublicCcIngestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/orders/pending': {
+      id: '/api/public/orders/pending'
+      path: '/api/public/orders/pending'
+      fullPath: '/api/public/orders/pending'
+      preLoaderRoute: typeof ApiPublicOrdersPendingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/orders/report': {
+      id: '/api/public/orders/report'
+      path: '/api/public/orders/report'
+      fullPath: '/api/public/orders/report'
+      preLoaderRoute: typeof ApiPublicOrdersReportRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
