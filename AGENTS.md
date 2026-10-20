@@ -8,3 +8,7 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Real bot orders use per-strategy holdings and atomic enqueueing instead of shared forward-test positions to keep each bot independent.
+- Live positions are reconciled from account portfolio snapshots before rotation; order submission is not proof of execution.
+- Site branding uses a Lovable Assets pointer with a small local favicon derived from the same logo.
