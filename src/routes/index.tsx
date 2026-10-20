@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { enforceBrowserSessionPolicy, setRememberMe } from "@/lib/session-guard";
+import logo from "@/assets/bahriyeh-logo.jpg.asset.json";
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -90,6 +91,7 @@ function LoginPage() {
         className="w-full max-w-sm rounded-xl border border-border bg-card p-6 space-y-4"
       >
         <div className="space-y-1 text-center">
+          <img src={logo.url} alt="لوگوی بحریه" className="mx-auto mb-3 h-28 w-28 rounded object-contain" />
           <h1 className="text-xl font-bold">داشبورد چرخش صندوق‌های طلا</h1>
           <p className="text-xs text-muted-foreground">برای دیدن داشبورد ابتدا وارد شوید</p>
         </div>
