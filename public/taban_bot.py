@@ -188,12 +188,14 @@ def dash_post(path, body):
 
 def report_order(order_id, status, broker_order_id=None, error=None, raw=None):
     try:
-        dash_post("/api/public/orders/report", {
+        response = dash_post("/api/public/orders/report", {
             "id": order_id, "status": status,
             "brokerOrderId": broker_order_id, "error": error, "raw": raw,
         })
+        return response.status_code == 200
     except Exception as exc:
         print("[report] error:", exc)
+        return False
 
 
 # ------------------------------------------------------------ TSETMC / ISIN
@@ -429,6 +431,7 @@ class BrokerSession:
     def snapshot(self):
         balance = tradeable = None
         holdings = []
+        portfolio_valid = False
         try:
             res = self.get(self.urls["remain"])
             payload = res.json() or {}
@@ -447,6 +450,7 @@ class BrokerSession:
         try:
             res = self.get(self.urls["portfolio"])
             payload = res.json() or {}
+            portfolio_valid = res.status_code == 200 and payload.get("IsSuccessfull") is not False and "Data" in payload
             if DEBUG_SNAPSHOT:
                 print(f"[{self.label}] portfolio raw:", json.dumps(payload, ensure_ascii=False)[:2000])
             for r in find_rows(payload):
@@ -470,13 +474,15 @@ class BrokerSession:
 
         except Exception as exc:
             print(f"[{self.label}] portfolio:", exc)
-        return balance, tradeable, holdings
+        return balance, tradeable, holdings, portfolio_valid
 
     def report(self, logged_in, error=None, with_snapshot=False, fresh=False):
         body = {"accountId": self.id, "loggedIn": logged_in, "error": error, "freshLogin": fresh}
         if with_snapshot and logged_in:
-            balance, tradeable, holdings = self.snapshot()
-            body.update({"balance": balance, "tradeableBalance": tradeable, "portfolio": holdings})
+            balance, tradeable, holdings, portfolio_valid = self.snapshot()
+            body.update({"balance": balance, "tradeableBalance": tradeable})
+            if portfolio_valid:
+                body["portfolio"] = holdings
         if ISIN_CACHE:
             body["isin"] = ISIN_CACHE
         try:
@@ -542,6 +548,12 @@ class BrokerSession:
             if not slices:
                 slices = [(float(order["price"]), int(float(order["quantity"])))]
 
+            if order.get("source", "").startswith("bot:"):
+                # قیمت خرید بالاتر از قیمت رزروشده خرج اضافی ایجاد نکند.
+                slices = [(price, qty) for price, qty in slices
+                          if (order["side"] == "buy" and price <= float(order["price"]))
+                          or (order["side"] == "sell" and price >= float(order["price"]))]
+
             done, errors, live_orders = [], [], []
             for price, qty in slices:
                 broker_id, err = self.send_one(isin, order["side"], price, qty)
@@ -553,7 +565,7 @@ class BrokerSession:
 
             # لغو و ثبت مجدد: اگر سفارش تا ۱۰ ثانیه پر نشد، لغو می‌شود و
             # با قیمت جدیدِ صف دوباره ارسال می‌گردد.
-            if not DRY_RUN:
+            if not DRY_RUN and not order.get("source", "").startswith("bot:"):
                 for _ in range(MAX_REORDER_ROUNDS):
                     if not live_orders:
                         break
@@ -658,12 +670,19 @@ def main():
 
             for order in orders:
                 acc_id = order.get("account_id")
-                session = sessions.get(acc_id) or next(iter(sessions.values()))
+                session = sessions.get(acc_id)
+                if session is None:
+                    print("[order] حساب مخصوص سفارش در دسترس نیست")
+                    continue
+                if DRY_RUN and order.get("source", "").startswith("bot:"):
+                    print("[dry-run] خرید صندوق مبنا آماده است؛ ارسال واقعی خاموش است")
+                    continue
                 if not session.ensure_login():
                     report_order(order["id"], "failed", error="لاگین ناموفق")
                     continue
 
-                report_order(order["id"], "sent")
+                if not report_order(order["id"], "sent"):
+                    continue
                 try:
                     broker_id, err = session.place(order, quotes, max_dev)
                 except PermissionError:
@@ -674,7 +693,8 @@ def main():
                         broker_id, err = None, "لاگین دوباره ناموفق"
                 if broker_id:
                     print(f"[order] ok {order['symbol']} {order['side']} -> {broker_id}")
-                    report_order(order["id"], "filled", broker_order_id=broker_id, error=err)
+                    report_order(order["id"], "sent" if order.get("source", "").startswith("bot:") else "filled", broker_order_id=broker_id, error=err)
+                    session.report(True, with_snapshot=True)
                 else:
                     print("[order] failed:", err)
                     report_order(order["id"], "failed", error=err)

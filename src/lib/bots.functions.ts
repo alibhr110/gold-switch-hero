@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { normalizeFund } from "./bot-start";
 
 export type BotInput = {
   botName: string;
@@ -31,6 +32,8 @@ export const createBot = createServerFn({ method: "POST" })
       throw new Error("استراتژی جفتی دقیقاً دو صندوق می‌خواهد");
     if (input.kind === "multi" && input.funds.length < 2)
       throw new Error("حداقل دو صندوق انتخاب کنید");
+    if (input.refSymbol && !input.funds.some((f) => normalizeFund(f) === normalizeFund(input.refSymbol ?? "")))
+      throw new Error("صندوق مبنا باید از صندوق‌های همین استراتژی باشد");
     return input;
   })
   .handler(async ({ data }) => {
