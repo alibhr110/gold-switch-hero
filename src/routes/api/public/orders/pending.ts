@@ -31,7 +31,15 @@ export const Route = createFileRoute("/api/public/orders/pending")({
         if (!authorized(request)) return json(401, { error: "Unauthorized" });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-        const [settingsRes, ordersRes, quotesRes] = await Promise.all([
+        const { processLiveBots } = await import("@/lib/live-bots.server");
+        try {
+          await processLiveBots(supabaseAdmin);
+        } catch (error) {
+          console.error("خطا در شروع ربات", error);
+          return json(503, { error: "تغییرات خرید آغازین هنوز در دیتابیس نصب نشده یا دریافت داده ناموفق است", halted: true, orders: [] });
+        }
+
+        const [settingsRes, ordersRes, quotesRes, botsRes] = await Promise.all([
           supabaseAdmin.from("bot_settings").select("*").eq("id", "main").maybeSingle(),
           supabaseAdmin
             .from("broker_orders")
@@ -41,6 +49,7 @@ export const Route = createFileRoute("/api/public/orders/pending")({
             .order("created_at", { ascending: true })
             .limit(20),
           supabaseAdmin.from("symbol_quotes").select("symbol, bid, ask, last"),
+          supabaseAdmin.from("strategies").select("id,enabled"),
         ]);
 
         const settings = settingsRes.data;
@@ -50,7 +59,7 @@ export const Route = createFileRoute("/api/public/orders/pending")({
           ok: true,
           halted,
           maxPriceDevPct: settings?.max_price_dev_pct ?? 1,
-          orders: halted ? [] : (ordersRes.data ?? []),
+          orders: halted ? [] : (ordersRes.data ?? []).filter((o) => o.strategy_id && (botsRes.data ?? []).some((s) => s.id === o.strategy_id && s.enabled)),
           quotes: quotesRes.data ?? [],
         });
       },

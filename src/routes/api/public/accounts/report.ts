@@ -56,6 +56,11 @@ export const Route = createFileRoute("/api/public/accounts/report")({
           .eq("id", id);
         if (error) return json(500, { error: error.message });
 
+        if (body.loggedIn && Array.isArray(body.portfolio)) {
+          const { error: reconcileError } = await supabaseAdmin.rpc("reconcile_bot_snapshot" as never, { _account_id: id } as never);
+          if (reconcileError) return json(503, { error: "نصب تغییرات دفتر سرمایه ربات یا تطبیق پرتفوی ناموفق بود" });
+        }
+
         // کش کد ISIN: ربات هر کدی را که پیدا کرد یک‌بار ذخیره می‌کند
         if (body.isin && typeof body.isin === "object") {
           const rows = Object.entries(body.isin as Record<string, string>)
