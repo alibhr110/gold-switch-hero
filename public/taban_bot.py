@@ -431,6 +431,7 @@ class BrokerSession:
     def snapshot(self):
         balance = tradeable = None
         holdings = []
+        portfolio_valid = False
         try:
             res = self.get(self.urls["remain"])
             payload = res.json() or {}
@@ -449,6 +450,7 @@ class BrokerSession:
         try:
             res = self.get(self.urls["portfolio"])
             payload = res.json() or {}
+            portfolio_valid = res.status_code == 200 and payload.get("IsSuccessfull") is not False and "Data" in payload
             if DEBUG_SNAPSHOT:
                 print(f"[{self.label}] portfolio raw:", json.dumps(payload, ensure_ascii=False)[:2000])
             for r in find_rows(payload):
@@ -472,13 +474,15 @@ class BrokerSession:
 
         except Exception as exc:
             print(f"[{self.label}] portfolio:", exc)
-        return balance, tradeable, holdings
+        return balance, tradeable, holdings, portfolio_valid
 
     def report(self, logged_in, error=None, with_snapshot=False, fresh=False):
         body = {"accountId": self.id, "loggedIn": logged_in, "error": error, "freshLogin": fresh}
         if with_snapshot and logged_in:
-            balance, tradeable, holdings = self.snapshot()
-            body.update({"balance": balance, "tradeableBalance": tradeable, "portfolio": holdings})
+            balance, tradeable, holdings, portfolio_valid = self.snapshot()
+            body.update({"balance": balance, "tradeableBalance": tradeable})
+            if portfolio_valid:
+                body["portfolio"] = holdings
         if ISIN_CACHE:
             body["isin"] = ISIN_CACHE
         try:
@@ -544,6 +548,12 @@ class BrokerSession:
             if not slices:
                 slices = [(float(order["price"]), int(float(order["quantity"])))]
 
+            if order.get("source", "").startswith("bot:"):
+                # قیمت خرید بالاتر از قیمت رزروشده خرج اضافی ایجاد نکند.
+                slices = [(price, qty) for price, qty in slices
+                          if (order["side"] == "buy" and price <= float(order["price"]))
+                          or (order["side"] == "sell" and price >= float(order["price"]))]
+
             done, errors, live_orders = [], [], []
             for price, qty in slices:
                 broker_id, err = self.send_one(isin, order["side"], price, qty)
@@ -555,7 +565,7 @@ class BrokerSession:
 
             # لغو و ثبت مجدد: اگر سفارش تا ۱۰ ثانیه پر نشد، لغو می‌شود و
             # با قیمت جدیدِ صف دوباره ارسال می‌گردد.
-            if not DRY_RUN:
+            if not DRY_RUN and not order.get("source", "").startswith("bot:"):
                 for _ in range(MAX_REORDER_ROUNDS):
                     if not live_orders:
                         break

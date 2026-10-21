@@ -1,8 +1,10 @@
 # Roadmap
 
-- [ ] Start real pair/multi bots by buying their selected reference fund safely
-- [ ] Apply supplied logo to login, shared header, and favicon
-- [ ] Test startup rules and verify logo rendering
+- [x] Implement independent base-fund entry and rotation with reservation and snapshot reconciliation
+- [x] Apply supplied logo to login, shared header, and favicon
+- [x] Test startup rules and verify logo rendering
+- [ ] Install database changes and new bot on user's VPS — requires user execution of selfhost update guide
+- [ ] Verify authenticated real-account flow — Cloud database unavailable; VPS access is not available
 
 - [x] Add shared account dropdown at top-left on authenticated pages
 - [x] Add shared navigation menu at top-right on authenticated pages
