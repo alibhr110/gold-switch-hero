@@ -203,8 +203,6 @@ export const Route = createFileRoute("/api/public/ingest")({
 
         const results: any[] = [];
 
-        const { loadBotSettings, queueOrders } = await import("@/lib/broker-orders.server");
-        const botSettings = await loadBotSettings(supabaseAdmin);
         const orderDrafts: {
           source: string;
           symbol: string;
@@ -375,36 +373,11 @@ export const Route = createFileRoute("/api/public/ingest")({
           multi = { error: e instanceof Error ? e.message : String(e) };
         }
 
-        // فقط سیگنال‌هایی که به یک ربات فعال وصل‌اند سفارش واقعی می‌سازند
-        const { data: activeBots } = await supabaseAdmin
-          .from("strategies")
-          .select("*")
-          .eq("enabled", true);
-        const routes = new Map<string, import("@/lib/broker-orders.server").OrderRoute>();
-        for (const s of activeBots ?? []) {
-          const route = {
-            strategyId: s.id as string,
-            needsApproval: s.mode !== "auto",
-            maxOrderValue: Number(s.max_order_value),
-            maxOrdersPerDay: Number(s.max_orders_per_day),
-          };
-          const funds = ((s.funds as string[]) ?? []).map(norm);
-          if (s.kind === "pair") {
-            const match = (pairs ?? []).find(
-              (p) =>
-                funds.includes(norm(p.symbol_a)) &&
-                funds.includes(norm(p.symbol_b)),
-            );
-            if (match) routes.set(match.id, route);
-          } else {
-            routes.set("multi", route);
-          }
-        }
-
-        // صف کردن سفارش‌های واقعی برای ربات (در صورت روشن بودن معامله زنده)
+        // ربات واقعی از دفتر مستقل خودش شروع می‌کند؛ نتایج تست سفارش نمی‌سازند.
         let bot: unknown = null;
         try {
-          bot = await queueOrders(supabaseAdmin, botSettings, orderDrafts, now, routes);
+          const { processLiveBots } = await import("@/lib/live-bots.server");
+          bot = await processLiveBots(supabaseAdmin, now);
         } catch (e) {
           bot = { error: e instanceof Error ? e.message : String(e) };
         }
