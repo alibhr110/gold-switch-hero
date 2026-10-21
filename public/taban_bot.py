@@ -188,12 +188,14 @@ def dash_post(path, body):
 
 def report_order(order_id, status, broker_order_id=None, error=None, raw=None):
     try:
-        dash_post("/api/public/orders/report", {
+        response = dash_post("/api/public/orders/report", {
             "id": order_id, "status": status,
             "brokerOrderId": broker_order_id, "error": error, "raw": raw,
         })
+        return response.status_code == 200
     except Exception as exc:
         print("[report] error:", exc)
+        return False
 
 
 # ------------------------------------------------------------ TSETMC / ISIN
@@ -658,12 +660,19 @@ def main():
 
             for order in orders:
                 acc_id = order.get("account_id")
-                session = sessions.get(acc_id) or next(iter(sessions.values()))
+                session = sessions.get(acc_id)
+                if session is None:
+                    print("[order] حساب مخصوص سفارش در دسترس نیست")
+                    continue
+                if DRY_RUN and order.get("source", "").startswith("bot:"):
+                    print("[dry-run] خرید صندوق مبنا آماده است؛ ارسال واقعی خاموش است")
+                    continue
                 if not session.ensure_login():
                     report_order(order["id"], "failed", error="لاگین ناموفق")
                     continue
 
-                report_order(order["id"], "sent")
+                if not report_order(order["id"], "sent"):
+                    continue
                 try:
                     broker_id, err = session.place(order, quotes, max_dev)
                 except PermissionError:
@@ -674,7 +683,8 @@ def main():
                         broker_id, err = None, "لاگین دوباره ناموفق"
                 if broker_id:
                     print(f"[order] ok {order['symbol']} {order['side']} -> {broker_id}")
-                    report_order(order["id"], "filled", broker_order_id=broker_id, error=err)
+                    report_order(order["id"], "sent" if order.get("source", "").startswith("bot:") else "filled", broker_order_id=broker_id, error=err)
+                    session.report(True, with_snapshot=True)
                 else:
                     print("[order] failed:", err)
                     report_order(order["id"], "failed", error=err)

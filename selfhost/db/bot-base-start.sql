@@ -67,3 +67,23 @@ DO $$ BEGIN
   END IF;
 END; $$;
 NOTIFY pgrst,'reload schema';
+
+-- تأیید دستی نمی‌تواند بیشتر از رزرو نقد و سقف ریسک خرج کند.
+CREATE OR REPLACE FUNCTION public.validate_bot_order_edit() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
+DECLARE s public.strategies%ROWTYPE; cfg public.bot_settings%ROWTYPE;
+BEGIN
+  IF OLD.source LIKE 'bot:%' AND (NEW.quantity<>OLD.quantity OR NEW.price<>OLD.price) THEN
+    IF OLD.status<>'pending' OR NOT OLD.needs_approval THEN RAISE EXCEPTION 'ویرایش سفارش در حال اجرا مجاز نیست'; END IF;
+    SELECT * INTO s FROM public.strategies WHERE id=OLD.strategy_id;
+    SELECT * INTO cfg FROM public.bot_settings WHERE id='main';
+    IF NEW.quantity<1 OR NEW.quantity<>floor(NEW.quantity) OR NEW.price<=0 THEN RAISE EXCEPTION 'حجم یا قیمت نامعتبر است'; END IF;
+    NEW.order_value := NEW.quantity*NEW.price;
+    IF NEW.order_value>LEAST(cfg.max_order_value,s.max_order_value) OR (NEW.side='buy' AND NEW.order_value*1.0012>OLD.reserved_value) OR (NEW.side='sell' AND NEW.quantity>OLD.quantity) THEN RAISE EXCEPTION 'سفارش بیشتر از سرمایه رزروشده یا سقف مجاز است'; END IF;
+  END IF;
+  RETURN NEW;
+END; $$;
+DO $$ BEGIN
+  IF NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='validate_bot_order_edit' AND tgrelid='public.broker_orders'::regclass) THEN
+    CREATE TRIGGER validate_bot_order_edit BEFORE UPDATE OF quantity,price ON public.broker_orders FOR EACH ROW EXECUTE FUNCTION public.validate_bot_order_edit();
+  END IF;
+END; $$;

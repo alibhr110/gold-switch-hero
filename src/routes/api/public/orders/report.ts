@@ -48,11 +48,24 @@ export const Route = createFileRoute("/api/public/orders/report")({
         if (body?.raw != null) update["raw_response"] = body.raw;
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { error } = await supabaseAdmin
+        const { data: order } = await supabaseAdmin.from("broker_orders").select("*").eq("id", id).maybeSingle();
+        if (!order) return json(404, { error: "سفارش پیدا نشد" });
+        if (status === "sent" && body?.brokerOrderId == null) {
+          const [{ data: settings }, { data: strategy }] = await Promise.all([
+            supabaseAdmin.from("bot_settings").select("*").eq("id", "main").maybeSingle(),
+            supabaseAdmin.from("strategies").select("enabled").eq("id", order.strategy_id ?? "").maybeSingle(),
+          ]);
+          if (!settings?.live_enabled || settings.emergency_stop || !strategy?.enabled || order.needs_approval) return json(409, { error: "اجرای سفارش متوقف است" });
+        }
+        let query = supabaseAdmin
           .from("broker_orders")
           .update(update as never)
           .eq("id", id);
+        if (status === "sent" && body?.brokerOrderId == null) query = query.eq("status", "pending").eq("needs_approval", false);
+        else query = query.in("status", ["pending", "sent"]);
+        const { data: changed, error } = await query.select("id");
         if (error) return json(500, { error: error.message });
+        if (!changed?.length) return json(409, { error: "این سفارش قبلاً اجرا شده یا در حال اجراست" });
 
         await supabaseAdmin
           .from("broker_session")
