@@ -580,9 +580,58 @@ class BrokerSession:
                     done.append(f"{broker_id}@{int(price)}×{qty}")
                     live_orders.append((broker_id, int(qty)))
 
+            is_bot = order.get("source", "").startswith("bot:")
+
+            if not DRY_RUN and is_bot:
+                # تکمیل سفارش ربات بر اساس پرتفوی واقعی:
+                # هر ۱۰ ثانیه پرتفو خوانده می‌شود؛ هرچه انجام شده از هدف کم می‌شود،
+                # باقی سفارش‌ها لغو و مانده با قیمت جدید صف دوباره ثبت می‌شود
+                # تا کل حجم هدف در پرتفو دیده شود.
+                target_qty = int(float(order["quantity"]))
+                before = order.get("position_before")
+                before = float(before) if before is not None else None
+                filled_qty = 0
+                for round_no in range(1, MAX_FILL_ROUNDS + 1):
+                    if not live_orders:
+                        break
+                    time.sleep(REORDER_WAIT_SECONDS)
+                    actual = self.holding_qty(order["symbol"])
+                    if actual is None or before is None:
+                        continue   # بدون پرتفوی معتبر نه لغو می‌کنیم نه سفارش تکراری
+                    if order["side"] == "buy":
+                        filled_qty = max(0, int(actual - before))
+                    else:
+                        filled_qty = max(0, int(before - actual))
+                    remaining = target_qty - filled_qty
+                    if remaining <= 0:
+                        live_orders = []
+                        break
+                    # لغو همه‌ی سفارش‌های باز؛ هرکدام لغو نشد یعنی در حال انجام است
+                    still = []
+                    for broker_id, qty in live_orders:
+                        if not self.cancel_order(broker_id):
+                            still.append((broker_id, qty))
+                    live_orders = still
+                    new_slices = ladder(order["symbol"], order["side"], remaining) or [
+                        (float(order["price"]), remaining)
+                    ]
+                    if order["side"] == "buy":
+                        new_slices = [(p, q) for p, q in new_slices if p <= float(order["price"])]
+                    else:
+                        new_slices = [(p, q) for p, q in new_slices if p >= float(order["price"])]
+                    for price, qty in new_slices:
+                        broker_id, err = self.send_one(isin, order["side"], price, qty)
+                        if err:
+                            errors.append(f"تکمیل دور {round_no} {int(price)}×{qty}: {err}")
+                        else:
+                            done.append(f"{broker_id}@{int(price)}×{qty} (تکمیل)")
+                            live_orders.append((broker_id, int(qty)))
+                if filled_qty and filled_qty < target_qty:
+                    errors.append(f"فقط {filled_qty} از {target_qty} واحد انجام شد")
+
             # لغو و ثبت مجدد: اگر سفارش تا ۱۰ ثانیه پر نشد، لغو می‌شود و
             # با قیمت جدیدِ صف دوباره ارسال می‌گردد.
-            if not DRY_RUN and not order.get("source", "").startswith("bot:"):
+            if not DRY_RUN and not is_bot:
                 for _ in range(MAX_REORDER_ROUNDS):
                     if not live_orders:
                         break
