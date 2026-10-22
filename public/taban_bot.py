@@ -491,6 +491,22 @@ class BrokerSession:
         except Exception as exc:
             print(f"[{self.label}] report:", exc)
 
+    def holding_qty(self, symbol):
+        """تعداد فعلی یک نماد در پرتفوی واقعی کارگزاری؛ None یعنی پاسخ نامعتبر."""
+        try:
+            res = self.get(self.urls["portfolio"])
+            payload = res.json() or {}
+            if res.status_code != 200 or payload.get("IsSuccessfull") is False or "Data" not in payload:
+                return None
+            target = _tse_norm(symbol)
+            for r in find_rows(payload):
+                if _tse_norm(pick_text(r, SYMBOL_KEYS) or "") == target:
+                    return pick_number(r, QUANTITY_KEYS) or 0
+            return 0
+        except Exception as exc:
+            print(f"[{self.label}] holding:", exc)
+            return None
+
     # ---------------------------------------------------------- سفارش
     def send_one(self, isin, side, price, quantity):
         payload = {
