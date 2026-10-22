@@ -162,7 +162,8 @@ MIN_CAPTCHA_CONFIDENCE = 0.45
 MIN_REQUEST_GAP = 1.0        # حداقل فاصله بین درخواست‌های کارگزاری (ثانیه)
 MAX_DEPTH_LEVELS = 5         # حداکثر سطح صف برای سفارش پلکانی
 REORDER_WAIT_SECONDS = 10    # اگر سفارش تا این مدت پر نشد، لغو و با قیمت جدید ثبت می‌شود
-MAX_REORDER_ROUNDS = 3       # حداکثر دفعات لغو و ثبت مجدد
+MAX_REORDER_ROUNDS = 3       # حداکثر دفعات لغو و ثبت مجدد (سفارش‌های دستی)
+MAX_FILL_ROUNDS = 200        # سقف دورهای تکمیل سفارش ربات؛ هر دور ۱۰ ثانیه
 DRY_RUN = True               # تا وقتی True است سفارش واقعی ارسال نمی‌شود
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
