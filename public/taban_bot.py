@@ -162,7 +162,8 @@ MIN_CAPTCHA_CONFIDENCE = 0.45
 MIN_REQUEST_GAP = 1.0        # حداقل فاصله بین درخواست‌های کارگزاری (ثانیه)
 MAX_DEPTH_LEVELS = 5         # حداکثر سطح صف برای سفارش پلکانی
 REORDER_WAIT_SECONDS = 10    # اگر سفارش تا این مدت پر نشد، لغو و با قیمت جدید ثبت می‌شود
-MAX_REORDER_ROUNDS = 3       # حداکثر دفعات لغو و ثبت مجدد
+MAX_REORDER_ROUNDS = 3       # حداکثر دفعات لغو و ثبت مجدد (سفارش‌های دستی)
+MAX_FILL_ROUNDS = 200        # سقف دورهای تکمیل سفارش ربات؛ هر دور ۱۰ ثانیه
 DRY_RUN = True               # تا وقتی True است سفارش واقعی ارسال نمی‌شود
 
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -490,6 +491,22 @@ class BrokerSession:
         except Exception as exc:
             print(f"[{self.label}] report:", exc)
 
+    def holding_qty(self, symbol):
+        """تعداد فعلی یک نماد در پرتفوی واقعی کارگزاری؛ None یعنی پاسخ نامعتبر."""
+        try:
+            res = self.get(self.urls["portfolio"])
+            payload = res.json() or {}
+            if res.status_code != 200 or payload.get("IsSuccessfull") is False or "Data" not in payload:
+                return None
+            target = _tse_norm(symbol)
+            for r in find_rows(payload):
+                if _tse_norm(pick_text(r, SYMBOL_KEYS) or "") == target:
+                    return pick_number(r, QUANTITY_KEYS) or 0
+            return 0
+        except Exception as exc:
+            print(f"[{self.label}] holding:", exc)
+            return None
+
     # ---------------------------------------------------------- سفارش
     def send_one(self, isin, side, price, quantity):
         payload = {
@@ -563,9 +580,58 @@ class BrokerSession:
                     done.append(f"{broker_id}@{int(price)}×{qty}")
                     live_orders.append((broker_id, int(qty)))
 
+            is_bot = order.get("source", "").startswith("bot:")
+
+            if not DRY_RUN and is_bot:
+                # تکمیل سفارش ربات بر اساس پرتفوی واقعی:
+                # هر ۱۰ ثانیه پرتفو خوانده می‌شود؛ هرچه انجام شده از هدف کم می‌شود،
+                # باقی سفارش‌ها لغو و مانده با قیمت جدید صف دوباره ثبت می‌شود
+                # تا کل حجم هدف در پرتفو دیده شود.
+                target_qty = int(float(order["quantity"]))
+                before = order.get("position_before")
+                before = float(before) if before is not None else None
+                filled_qty = 0
+                for round_no in range(1, MAX_FILL_ROUNDS + 1):
+                    if not live_orders:
+                        break
+                    time.sleep(REORDER_WAIT_SECONDS)
+                    actual = self.holding_qty(order["symbol"])
+                    if actual is None or before is None:
+                        continue   # بدون پرتفوی معتبر نه لغو می‌کنیم نه سفارش تکراری
+                    if order["side"] == "buy":
+                        filled_qty = max(0, int(actual - before))
+                    else:
+                        filled_qty = max(0, int(before - actual))
+                    remaining = target_qty - filled_qty
+                    if remaining <= 0:
+                        live_orders = []
+                        break
+                    # لغو همه‌ی سفارش‌های باز؛ هرکدام لغو نشد یعنی در حال انجام است
+                    still = []
+                    for broker_id, qty in live_orders:
+                        if not self.cancel_order(broker_id):
+                            still.append((broker_id, qty))
+                    live_orders = still
+                    new_slices = ladder(order["symbol"], order["side"], remaining) or [
+                        (float(order["price"]), remaining)
+                    ]
+                    if order["side"] == "buy":
+                        new_slices = [(p, q) for p, q in new_slices if p <= float(order["price"])]
+                    else:
+                        new_slices = [(p, q) for p, q in new_slices if p >= float(order["price"])]
+                    for price, qty in new_slices:
+                        broker_id, err = self.send_one(isin, order["side"], price, qty)
+                        if err:
+                            errors.append(f"تکمیل دور {round_no} {int(price)}×{qty}: {err}")
+                        else:
+                            done.append(f"{broker_id}@{int(price)}×{qty} (تکمیل)")
+                            live_orders.append((broker_id, int(qty)))
+                if filled_qty and filled_qty < target_qty:
+                    errors.append(f"فقط {filled_qty} از {target_qty} واحد انجام شد")
+
             # لغو و ثبت مجدد: اگر سفارش تا ۱۰ ثانیه پر نشد، لغو می‌شود و
             # با قیمت جدیدِ صف دوباره ارسال می‌گردد.
-            if not DRY_RUN and not order.get("source", "").startswith("bot:"):
+            if not DRY_RUN and not is_bot:
                 for _ in range(MAX_REORDER_ROUNDS):
                     if not live_orders:
                         break
