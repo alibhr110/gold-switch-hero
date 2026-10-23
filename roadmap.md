@@ -3,6 +3,8 @@
 - [x] Implement independent base-fund entry and rotation with reservation and snapshot reconciliation
 - [x] Apply supplied logo to login, shared header, and favicon
 - [x] Test startup rules and verify logo rendering
+- [x] Bot orders: 10s portfolio-based partial-fill loop (cancel remainder, re-order at new price until complete)
+- [x] Initial liquidation: sell non-fund portfolio assets to cash before buying base fund
 - [ ] Install database changes and new bot on user's VPS — requires user execution of selfhost update guide
 - [ ] Verify authenticated real-account flow — Cloud database unavailable; VPS access is not available
 
