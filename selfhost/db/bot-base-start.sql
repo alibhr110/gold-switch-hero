@@ -13,14 +13,17 @@ BEGIN
   IF NOT FOUND OR NOT s.enabled OR s.account_id IS NULL THEN RETURN NULL; END IF;
   SELECT * INTO a FROM public.broker_accounts WHERE id=s.account_id FOR UPDATE;
   IF NOT FOUND OR NOT a.active OR NOT a.logged_in OR a.last_seen_at IS NULL OR a.last_seen_at < now()-interval '3 minutes' THEN RETURN NULL; END IF;
-  IF _side NOT IN ('buy','sell') OR _price <= 0 OR _quantity < 1 OR NOT (_symbol=ANY(s.funds)) THEN RETURN NULL; END IF;
-  IF NOT EXISTS(SELECT 1 FROM public.symbol_quotes WHERE symbol=_symbol AND fetched_at >= now()-interval '6 minutes' AND CASE WHEN _side='buy' THEN ask ELSE bid END > 0) THEN RETURN NULL; END IF;
+  IF _side NOT IN ('buy','sell') OR _price <= 0 OR _quantity < 1 THEN RETURN NULL; END IF;
+  -- فروش اولیه دارایی‌های غیرصندوق (bot:liquidate) به صندوق‌های استراتژی و قیمت تازه نیاز ندارد
+  IF _source NOT LIKE 'bot:liquidate:%' AND NOT (_symbol=ANY(s.funds)) THEN RETURN NULL; END IF;
+  IF _source NOT LIKE 'bot:liquidate:%' AND NOT EXISTS(SELECT 1 FROM public.symbol_quotes WHERE symbol=_symbol AND fetched_at >= now()-interval '6 minutes' AND CASE WHEN _side='buy' THEN ask ELSE bid END > 0) THEN RETURN NULL; END IF;
+  IF _source LIKE 'bot:liquidate:%' AND _side<>'sell' THEN RETURN NULL; END IF;
   IF EXISTS(SELECT 1 FROM public.broker_orders WHERE account_id=s.account_id AND (status IN ('pending','sent') OR (source LIKE 'bot:%' AND status='filled' AND NOT ledger_applied))) THEN RETURN NULL; END IF;
   IF (SELECT count(*) FROM public.broker_orders WHERE created_at >= date_trunc('day',now())) >= cfg.max_orders_per_day THEN RETURN NULL; END IF;
   IF (SELECT count(*) FROM public.broker_orders WHERE strategy_id=s.id AND created_at >= date_trunc('day',now())) >= s.max_orders_per_day THEN RETURN NULL; END IF;
   qty := floor(LEAST(_quantity,floor(LEAST(cfg.max_order_value,s.max_order_value)/_price)));
   IF _side='buy' THEN qty := LEAST(qty,floor(LEAST(GREATEST(s.cash_capital-s.reserved_capital,0),a.tradeable_balance)/(_price*1.0012)));
-  ELSE qty := LEAST(qty,s.units); END IF;
+  ELSIF _source NOT LIKE 'bot:liquidate:%' THEN qty := LEAST(qty,s.units); END IF;
   IF qty < 1 THEN RETURN NULL; END IF;
   SELECT COALESCE(sum((p->>'quantity')::numeric),0) INTO before_qty FROM jsonb_array_elements(a.portfolio) p WHERE p->>'symbol'=_symbol;
   IF _side='sell' AND before_qty < qty THEN RETURN NULL; END IF;
