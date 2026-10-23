@@ -43,4 +43,14 @@ describe("مسیر صف خرید آغازین", () => {
     await processLiveBots(db, new Date("2026-10-20T10:02:00Z"));
     expect(calls).toHaveLength(0);
   });
+  it("دارایی غیرصندوق پرتفو ابتدا فروخته می‌شود، نه خرید مبنا", async () => {
+    const { db, calls } = database({ portfolio: [{ symbol: "شستا", quantity: 500, value: 2500000 }] });
+    expect(await processLiveBots(db, new Date("2026-10-20T10:02:00Z"))).toEqual({ queued: 1 });
+    expect(calls).toEqual([{ name: "enqueue_bot_order", args: { _strategy_id: "test-bot", _symbol: "شستا", _side: "sell", _quantity: 500, _price: 5000, _source: "bot:liquidate:شستا" } }]);
+  });
+  it("دارایی صندوقی پرتفو باعث فروش اولیه نمی‌شود", async () => {
+    const { db, calls } = database({ portfolio: [{ symbol: "عیار", quantity: 100, value: 100000 }] });
+    await processLiveBots(db, new Date("2026-10-20T10:02:00Z"));
+    expect(calls).toEqual([{ name: "enqueue_bot_order", args: { _strategy_id: "test-bot", _symbol: "عیار", _side: "buy", _quantity: 100, _price: 1000, _source: "bot:initial" } }]);
+  });
 });
