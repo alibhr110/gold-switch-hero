@@ -11,4 +11,5 @@
 
 - Real bot orders use per-strategy holdings and atomic enqueueing instead of shared forward-test positions to keep each bot independent.
 - Live positions are reconciled from account portfolio snapshots before rotation; order submission is not proof of execution.
+- Bot replacement orders require confirmed cancellation and a fresh post-cancellation quantity; invalid snapshots trigger cancellation but never authorize replacement, preventing duplicate exposure.
 - Site branding uses a Lovable Assets pointer with a small local favicon derived from the same logo.
