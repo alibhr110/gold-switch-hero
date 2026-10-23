@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { processLiveBots } from "./live-bots.server";
 
-function database({ emergency = false, kind = "pair", ask = 1000, orders = [] as unknown[] } = {}) {
+function database({ emergency = false, kind = "pair", ask = 1000, orders = [] as unknown[], portfolio = [] as unknown[] } = {}) {
   const calls: { name: string; args: Record<string, unknown> }[] = [];
   const tables: Record<string, unknown> = {
     bot_settings: { live_enabled: true, emergency_stop: emergency },
     strategies: [{ id: "test-bot", account_id: "test-account", kind, funds: kind === "pair" ? ["عیار", "جواهر"] : ["مثقال", "کهربا", "طلا", "عیار", "جواهر", "گنج"], ref_symbol: "عیار", holding: null, units: 0, cash_capital: 100120, reserved_capital: 0 }],
     symbol_quotes: [{ symbol: "عیار", ask, bid: 990, fetched_at: "2026-10-20T10:02:00Z" }],
     broker_orders: orders,
+    broker_accounts: [{ id: "test-account", portfolio }],
   };
   const db = {
     from(name: string) {
