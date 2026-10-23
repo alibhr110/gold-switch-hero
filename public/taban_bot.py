@@ -591,13 +591,18 @@ class BrokerSession:
                 before = order.get("position_before")
                 before = float(before) if before is not None else None
                 filled_qty = 0
+                waiting_for_snapshot = False
                 for round_no in range(1, MAX_FILL_ROUNDS + 1):
-                    if not live_orders:
+                    if not live_orders and not waiting_for_snapshot:
                         break
                     time.sleep(REORDER_WAIT_SECONDS)
                     actual = self.holding_qty(order["symbol"])
                     if actual is None or before is None:
-                        continue   # بدون پرتفوی معتبر نه لغو می‌کنیم نه سفارش تکراری
+                        # سفارش‌های باز لغو می‌شوند؛ تعداد نامعلوم را صفر فرض نمی‌کنیم.
+                        live_orders = [(bid, qty) for bid, qty in live_orders
+                                       if not self.cancel_order(bid)]
+                        waiting_for_snapshot = True
+                        continue
                     if order["side"] == "buy":
                         filled_qty = max(0, int(actual - before))
                     else:
@@ -612,9 +617,22 @@ class BrokerSession:
                         if not self.cancel_order(broker_id):
                             still.append((broker_id, qty))
                     live_orders = still
-                    new_slices = ladder(order["symbol"], order["side"], remaining) or [
-                        (float(order["price"]), remaining)
-                    ]
+                    waiting_for_snapshot = True
+                    if live_orders:
+                        continue  # تا تأیید لغو همه سفارش‌ها، سفارش جایگزین نمی‌فرستیم.
+                    # ممکن است هنگام لغو بخشی دیگر انجام شده باشد؛ دوباره تعداد می‌گیریم.
+                    actual = self.holding_qty(order["symbol"])
+                    if actual is None:
+                        continue
+                    filled_qty = max(0, int(actual - before) if order["side"] == "buy"
+                                     else int(before - actual))
+                    remaining = target_qty - filled_qty
+                    if remaining <= 0:
+                        break
+                    # برای ثبت مجدد فقط قیمت تازه صف معتبر است، نه قیمت قدیمی سفارش.
+                    new_slices = ladder(order["symbol"], order["side"], remaining)
+                    if not new_slices:
+                        continue
                     if order["side"] == "buy":
                         new_slices = [(p, q) for p, q in new_slices if p <= float(order["price"])]
                     else:
