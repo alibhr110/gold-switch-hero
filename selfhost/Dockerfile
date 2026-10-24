@@ -9,12 +9,14 @@ ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
     VITE_SUPABASE_PUBLISHABLE_KEY=$VITE_SUPABASE_PUBLISHABLE_KEY \
     VITE_SUPABASE_PROJECT_ID=$VITE_SUPABASE_PROJECT_ID
 
-COPY package.json bun.lock* package-lock.json* ./
-RUN npm install --no-audit --no-fund
+# نصب دقیقاً همان نسخه‌های قفل‌شده در bun.lock تا ناسازگاری نسخه پیش نیاید
+RUN npm install -g bun@1.2.23 --no-audit --no-fund
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 COPY . .
 # node-server preset (see selfhost/vite.selfhost.config.ts)
-RUN npx vite build --config selfhost/vite.selfhost.config.ts
+RUN bunx vite build --config selfhost/vite.selfhost.config.ts
 
 FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
