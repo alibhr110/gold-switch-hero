@@ -12,7 +12,10 @@ ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL \
 # نصب دقیقاً همان نسخه‌های قفل‌شده در bun.lock تا ناسازگاری نسخه پیش نیاید
 RUN npm install -g bun@1.2.23 --no-audit --no-fund
 COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
+COPY selfhost/scripts/public-registry.mjs ./selfhost/scripts/public-registry.mjs
+# نسخه‌ها حفظ می‌شوند؛ آدرس داخلی فقط در نسخهٔ داخل کانتینر عمومی می‌شود
+RUN node selfhost/scripts/public-registry.mjs bun.lock \
+    && bun install --frozen-lockfile --registry=https://registry.npmjs.org
 
 COPY . .
 # node-server preset (see selfhost/vite.selfhost.config.ts)

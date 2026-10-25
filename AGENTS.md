@@ -13,3 +13,4 @@
 - Live positions are reconciled from account portfolio snapshots before rotation; order submission is not proof of execution.
 - Bot replacement orders require confirmed cancellation and a fresh post-cancellation quantity; invalid snapshots trigger cancellation but never authorize replacement, preventing duplicate exposure.
 - Site branding uses a Lovable Assets pointer with a small local favicon derived from the same logo.
+- Self-host Docker installs must rewrite managed registry tarball URLs to public npm inside the build image while preserving locked versions and integrity hashes; the managed root lock remains unchanged to avoid disrupting Lovable installs.

@@ -1,5 +1,6 @@
 # Roadmap
 
+- [ ] Make VPS dependency installation use public npm URLs without changing locked versions; verify clean install
 - [x] Implement independent base-fund entry and rotation with reservation and snapshot reconciliation
 - [x] Apply supplied logo to login, shared header, and favicon
 - [x] Test startup rules and verify logo rendering

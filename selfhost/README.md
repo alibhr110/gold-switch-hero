@@ -93,6 +93,22 @@ docker exec gold-db pg_dump -U postgres --schema=public postgres > /opt/backup/g
 cd /opt/gold/selfhost && bash scripts/update.sh
 ```
 
+### اگر دریافت بسته‌ها با خطای 403 متوقف شده بود
+
+نسخهٔ جدید هنگام ساخت، آدرس‌های داخلی دریافت بسته‌ها را به `https://registry.npmjs.org`
+تبدیل می‌کند؛ نسخه‌ها و شناسهٔ صحت بسته‌ها تغییر نمی‌کنند. هیچ توکن Lovable لازم نیست.
+برای ساخت دوباره فقط برنامه (بدون تغییر یا پاک‌کردن دیتابیس):
+
+```bash
+cd /opt/gold
+git pull --ff-only
+cd selfhost
+docker compose build --no-cache app && docker compose up -d app
+docker compose logs --tail=60 app
+```
+
+ساخت و دریافت اولیه همچنان به اینترنت نیاز دارد؛ فایل `.env` و داده‌های موجود را حذف نکنید.
+
 ## ۸) دامنه و SSL (اختیاری ولی توصیه‌شده)
 
 اگر دامنه دارید، داشبورد، ورود کاربران و API دیتابیس همه پشت یک آدرس امن قرار می‌گیرند:
