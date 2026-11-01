@@ -82,6 +82,7 @@ services:
         VITE_SUPABASE_URL: ${PUBLIC_API_URL}
         VITE_SUPABASE_PUBLISHABLE_KEY: ${ANON_KEY}
         VITE_SUPABASE_PROJECT_ID: selfhosted
+        NPM_REGISTRY: ${NPM_REGISTRY:-auto}
     container_name: gold-app
     restart: unless-stopped
     depends_on:

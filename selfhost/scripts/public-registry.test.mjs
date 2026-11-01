@@ -23,3 +23,16 @@ test("فایل واقعی قفل فقط از نظر آدرس دریافت تغی
 test("آدرس داخلی ناشناخته مجاز نیست", () => {
   assert.throws(() => publicRegistryLock('"https://other-npm.pkg.dev/private/pkg.tgz"'), /ناشناخته/);
 });
+test("در صورت مسدود بودن npm، آدرس‌ها به میرور داخلی می‌روند", async () => {
+  const { pickRegistry } = await import("./public-registry.mjs");
+  const mirror = "https://mirror-npm.runflare.com/";
+  const picked = await pickRegistry(["https://registry.npmjs.org/", mirror], async (r) => r === mirror);
+  assert.equal(picked, mirror);
+  const source = '["a@1.0.0", "https://europe-west1-npm.pkg.dev/lovable-core-prod/sandbox-npm-cache/a/-/a-1.0.0.tgz", {}, "sha512-x"]';
+  assert.equal(publicRegistryLock(source, mirror), '["a@1.0.0", "https://mirror-npm.runflare.com/a/-/a-1.0.0.tgz", {}, "sha512-x"]');
+});
+
+test("وقتی هیچ منبعی در دسترس نیست ساخت متوقف می‌شود", async () => {
+  const { pickRegistry } = await import("./public-registry.mjs");
+  await assert.rejects(pickRegistry(["https://a.example/"], async () => false), /NPM_REGISTRY/);
+});
