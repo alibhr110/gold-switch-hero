@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Embed compact transparent logo in login and shared header to remove image-path dependency; verify loading
+- [x] Embed compact transparent logo in login and shared header to remove image-path dependency; browser confirmed embedded image loads
 
 - [x] Refine existing butterfly logo, remove square background, bundle it for VPS, and verify login logo and favicon loading
 
