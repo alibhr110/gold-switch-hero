@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Embed compact transparent logo in login and shared header to remove image-path dependency; verify loading
+
 - [x] Refine existing butterfly logo, remove square background, bundle it for VPS, and verify login logo and favicon loading
 
 - [x] Make VPS dependency installation use public npm URLs without changing locked versions; clean Bun 1.2.23 install fetched 492 packages and 3 registry tests passed

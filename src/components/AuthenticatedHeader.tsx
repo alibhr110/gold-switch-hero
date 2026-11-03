@@ -6,7 +6,7 @@ import { AdminUsersCard } from "@/components/AdminUsersCard";
 import { Button } from "@/components/ui/button";
 import { VpsSetupGuide } from "@/components/VpsSetupGuide";
 import { supabase } from "@/integrations/supabase/client";
-import logo from "@/assets/bahriyeh-logo-refined.png";
+import logo from "@/assets/bahriyeh-logo-compact.webp?inline";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "صفحه اصلی" },
