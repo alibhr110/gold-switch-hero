@@ -6,7 +6,7 @@ import { AdminUsersCard } from "@/components/AdminUsersCard";
 import { Button } from "@/components/ui/button";
 import { VpsSetupGuide } from "@/components/VpsSetupGuide";
 import { supabase } from "@/integrations/supabase/client";
-import logo from "@/assets/bahriyeh-logo.jpg.asset.json";
+import logo from "@/assets/bahriyeh-logo-refined.png";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "صفحه اصلی" },
@@ -46,7 +46,7 @@ export function AuthenticatedHeader() {
         </Button>
 
         <Link to="/dashboard" className="flex min-w-0 items-center gap-2" aria-label="صفحه اصلی">
-          <img src={logo.url} alt="لوگوی بحریه" className="h-11 w-11 shrink-0 rounded object-contain" />
+          <img src={logo} alt="لوگوی بحریه" width={44} height={44} className="h-11 w-11 shrink-0 object-contain" />
           <span className="hidden text-sm font-bold sm:block sm:text-base">داشبورد صندوق‌های طلا</span>
         </Link>
 
