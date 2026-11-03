@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { enforceBrowserSessionPolicy, setRememberMe } from "@/lib/session-guard";
-import logo from "@/assets/bahriyeh-logo-refined.png";
+import logo from "@/assets/bahriyeh-logo-compact.webp?inline";
 
 export const Route = createFileRoute("/")({
   ssr: false,

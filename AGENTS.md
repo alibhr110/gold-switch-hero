@@ -12,5 +12,5 @@
 - Real bot orders use per-strategy holdings and atomic enqueueing instead of shared forward-test positions to keep each bot independent.
 - Live positions are reconciled from account portfolio snapshots before rotation; order submission is not proof of execution.
 - Bot replacement orders require confirmed cancellation and a fresh post-cancellation quantity; invalid snapshots trigger cancellation but never authorize replacement, preventing duplicate exposure.
-- Site branding uses a bundled transparent logo import and a small local favicon derived from it so self-host deployments do not depend on managed asset URLs.
+- Site branding uses a compact transparent logo imported with Vite's explicit ?inline mode and a small local favicon derived from the same mark; embedding avoids managed asset URLs and separate image requests on self-host deployments.
 - Self-host Docker installs must rewrite managed registry tarball URLs inside the build image to the first reachable registry (public npm, then Iran-hosted mirrors, or NPM_REGISTRY override) while preserving locked versions and integrity hashes; the managed root lock remains unchanged to avoid disrupting Lovable installs.
