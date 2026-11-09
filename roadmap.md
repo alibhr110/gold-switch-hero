@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Diagnose missing initial base-fund purchase for user's pair bot — local startup tests pass; waiting on VPS runner mode, live settings and migration status
+
 - [x] Embed compact transparent logo in login and shared header to remove image-path dependency; browser confirmed embedded image loads
 
 - [x] Refine existing butterfly logo, remove square background, bundle it for VPS, and verify login logo and favicon loading
