@@ -4,6 +4,9 @@ import { useServerFn } from "@tanstack/react-start";
 
 import { deleteBot, listBots, setBotEnabled } from "@/lib/bots.functions";
 import { UnitProfitChart, type UnitProfitPoint } from "@/components/UnitProfitChart";
+import { Button } from "@/components/ui/button";
+import { rejectOrder } from "@/lib/strategies.functions";
+import { X } from "lucide-react";
 import * as XLSX from "xlsx";
 
 export const Route = createFileRoute("/_authenticated/bots/")({
@@ -30,6 +33,7 @@ function BotsPage() {
   const fetchBots = useServerFn(listBots);
   const toggle = useServerFn(setBotEnabled);
   const remove = useServerFn(deleteBot);
+  const reject = useServerFn(rejectOrder);
 
   const { data } = useQuery({
     queryKey: ["bots"],
@@ -43,6 +47,10 @@ function BotsPage() {
   });
   const delMut = useMutation({
     mutationFn: (id: string) => remove({ data: { id } }),
+    onSuccess: invalidate,
+  });
+  const rejectMut = useMutation({
+    mutationFn: (id: number) => reject({ data: { id } }),
     onSuccess: invalidate,
   });
 
@@ -174,6 +182,7 @@ function BotsPage() {
                     <th className="text-right font-normal">تعداد</th>
                     <th className="text-right font-normal">قیمت</th>
                     <th className="text-right font-normal">وضعیت</th>
+                    <th className="text-right font-normal">عملیات</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -184,12 +193,29 @@ function BotsPage() {
                       <td>{o.side === "buy" ? "خرید" : "فروش"}</td>
                       <td className="font-mono">{Number(o.quantity).toLocaleString("fa-IR")}</td>
                       <td className="font-mono">{Number(o.price).toLocaleString("fa-IR")}</td>
-                      <td>{o.status}</td>
+                      <td>{o.status === "pending" && o.needs_approval ? "در انتظار تأیید" : o.status === "canceled" ? "لغوشده" : o.status}</td>
+                      <td className="py-1">
+                        {o.status === "pending" && o.needs_approval && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={rejectMut.isPending}
+                            aria-label={`رد درخواست ${o.side === "buy" ? "خرید" : "فروش"} ${o.symbol} شماره ${o.id}`}
+                            onClick={() => rejectMut.mutate(o.id)}
+                          >
+                            <X className="size-4" />
+                            {rejectMut.isPending && rejectMut.variables === o.id ? "در حال رد…" : "رد درخواست"}
+                          </Button>
+                        )}
+                        {rejectMut.isError && rejectMut.variables === o.id && (
+                          <p role="alert" className="mt-1 text-destructive">رد درخواست انجام نشد؛ دوباره تلاش کنید.</p>
+                        )}
+                      </td>
                     </tr>
                   ))}
                   {orders.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="py-3 text-center text-muted-foreground">
+                      <td colSpan={7} className="py-3 text-center text-muted-foreground">
                         هنوز سفارشی ثبت نشده است.
                       </td>
                     </tr>
