@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { allocatedLiquidationAllowed } from "@/lib/bot-allocation";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/api/public/orders/pending")({
           return json(503, { error: "تغییرات خرید آغازین هنوز در دیتابیس نصب نشده یا دریافت داده ناموفق است", halted: true, orders: [] });
         }
 
-        const [settingsRes, ordersRes, quotesRes, botsRes] = await Promise.all([
+        const [settingsRes, ordersRes, quotesRes, botsRes, historyRes] = await Promise.all([
           supabaseAdmin.from("bot_settings").select("*").eq("id", "main").maybeSingle(),
           supabaseAdmin
             .from("broker_orders")
@@ -49,8 +50,11 @@ export const Route = createFileRoute("/api/public/orders/pending")({
             .order("created_at", { ascending: true })
             .limit(20),
           supabaseAdmin.from("symbol_quotes").select("symbol, bid, ask, last"),
-          supabaseAdmin.from("strategies").select("id,enabled"),
+          supabaseAdmin.from("strategies").select("id,enabled,allocation_mode,seed_assets"),
+          supabaseAdmin.from("broker_orders").select("strategy_id,symbol,source,side,quantity,status,ledger_applied").eq("status", "filled").eq("ledger_applied", true),
         ]);
+
+        if ([settingsRes, ordersRes, quotesRes, botsRes, historyRes].some((result) => result.error)) return json(503, { halted: true, orders: [], error: "بررسی مجوز دارایی سفارش ناموفق بود" });
 
         const settings = settingsRes.data;
         const halted = !settings || !settings.live_enabled || settings.emergency_stop;
@@ -59,7 +63,7 @@ export const Route = createFileRoute("/api/public/orders/pending")({
           ok: true,
           halted,
           maxPriceDevPct: settings?.max_price_dev_pct ?? 1,
-          orders: halted ? [] : (ordersRes.data ?? []).filter((o) => o.strategy_id && (botsRes.data ?? []).some((s) => s.id === o.strategy_id && s.enabled)),
+          orders: halted ? [] : (ordersRes.data ?? []).filter((o) => o.strategy_id && (botsRes.data ?? []).some((s) => s.id === o.strategy_id && s.enabled && allocatedLiquidationAllowed(s, o, (historyRes.data ?? []).filter((sale) => sale.strategy_id === s.id)))),
           quotes: quotesRes.data ?? [],
         });
       },
