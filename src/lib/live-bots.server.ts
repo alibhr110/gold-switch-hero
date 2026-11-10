@@ -1,4 +1,5 @@
 import { botMarketOpen, buyQuantity, entryTarget, normalizeFund, rotationTarget } from "./bot-start";
+import { remainingSeedAssets } from "./bot-allocation";
 
 /** سفارش واقعی از دفتر مستقل ربات ساخته می‌شود، نه نتیجهٔ فوروارد تست. */
 export async function processLiveBots(db: any, now = new Date()) {
@@ -8,7 +9,7 @@ export async function processLiveBots(db: any, now = new Date()) {
   const [botsRes, quotesRes, ordersRes, accountsRes] = await Promise.all([
     db.from("strategies").select("*").eq("enabled", true),
     db.from("symbol_quotes").select("symbol,ask,bid,fetched_at"),
-    db.from("broker_orders").select("*").order("created_at", { ascending: false }).limit(2000),
+    db.from("broker_orders").select("*").order("created_at", { ascending: false }),
     db.from("broker_accounts").select("id,portfolio"),
   ]);
   for (const r of [botsRes, quotesRes, ordersRes, accountsRes]) if (r.error) throw new Error(r.error.message);
@@ -18,15 +19,16 @@ export async function processLiveBots(db: any, now = new Date()) {
     const orders = (ordersRes.data ?? []).filter((o: any) => o.strategy_id === s.id);
     if (orders.some((o: any) => o.status === "pending" || o.status === "sent" || (o.status === "filled" && !o.ledger_applied))) continue;
 
-    // ابتدای کار ربات: اگر پرتفوی حساب دارایی غیر از صندوق‌های استراتژی دارد،
-    // اول همان‌ها فروخته می‌شوند تا نقد شوند؛ بعد صندوق مبنا خریداری می‌شود.
+    // در شروع فقط دارایی صریحاً تخصیص‌یافته نقد می‌شود؛ باقی حساب دست‌نخورده است.
     if (!s.holding && Number(s.units) <= 0) {
+      const seed = remainingSeedAssets(s, orders)[0];
+      if (seed) {
       const account = (accountsRes.data ?? []).find((a: any) => a.id === s.account_id);
-      const extra = ((account?.portfolio ?? []) as any[]).find(
-        (p) => Number(p.quantity) > 0 && !s.funds.some((f: string) => normalizeFund(f) === normalizeFund(String(p.symbol ?? ""))),
+      const extra = (Array.isArray(account?.portfolio) ? account.portfolio : []).find(
+        (p: any) => Number(p.quantity) > 0 && normalizeFund(seed.symbol) === normalizeFund(String(p.symbol ?? "")),
       );
       if (extra) {
-        const qty = Math.floor(Number(extra.quantity));
+        const qty = Math.floor(Math.min(seed.units, Number(extra.quantity)));
         const price = Number(extra.value) / Number(extra.quantity);
         if (qty >= 1 && price > 0) {
           const { data, error } = await db.rpc("enqueue_bot_order", {
@@ -36,7 +38,9 @@ export async function processLiveBots(db: any, now = new Date()) {
           if (error) throw new Error(error.message);
           if (data) queued++;
         }
-        continue;
+      }
+      // نبود دارایی تخصیص‌یافته یا قیمت معتبر اجازه فروش دارایی دیگر نمی‌دهد.
+      continue;
       }
     }
 

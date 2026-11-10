@@ -5,7 +5,7 @@ ALTER TABLE public.broker_orders ADD COLUMN IF NOT EXISTS position_before numeri
 
 CREATE OR REPLACE FUNCTION public.enqueue_bot_order(_strategy_id uuid, _symbol text, _side text, _quantity numeric, _price numeric, _source text)
 RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$
-DECLARE s public.strategies%ROWTYPE; a public.broker_accounts%ROWTYPE; cfg public.bot_settings%ROWTYPE; qty numeric; cost numeric; before_qty numeric; oid bigint;
+DECLARE s public.strategies%ROWTYPE; a public.broker_accounts%ROWTYPE; cfg public.bot_settings%ROWTYPE; qty numeric; cost numeric; before_qty numeric; oid bigint; seed_qty numeric; sold_qty numeric;
 BEGIN
   SELECT * INTO cfg FROM public.bot_settings WHERE id='main' FOR UPDATE;
   IF NOT FOUND OR NOT cfg.live_enabled OR cfg.emergency_stop THEN RETURN NULL; END IF;
@@ -14,10 +14,18 @@ BEGIN
   SELECT * INTO a FROM public.broker_accounts WHERE id=s.account_id FOR UPDATE;
   IF NOT FOUND OR NOT a.active OR NOT a.logged_in OR a.last_seen_at IS NULL OR a.last_seen_at < now()-interval '3 minutes' THEN RETURN NULL; END IF;
   IF _side NOT IN ('buy','sell') OR _price <= 0 OR _quantity < 1 THEN RETURN NULL; END IF;
-  -- فروش اولیه دارایی‌های غیرصندوق (bot:liquidate) به صندوق‌های استراتژی و قیمت تازه نیاز ندارد
+  -- فروش اولیه تنها برای حجم تخصیص‌یافته و هنوز نقدنشده مجاز است.
   IF _source NOT LIKE 'bot:liquidate:%' AND NOT (_symbol=ANY(s.funds)) THEN RETURN NULL; END IF;
   IF _source NOT LIKE 'bot:liquidate:%' AND NOT EXISTS(SELECT 1 FROM public.symbol_quotes WHERE symbol=_symbol AND fetched_at >= now()-interval '6 minutes' AND CASE WHEN _side='buy' THEN ask ELSE bid END > 0) THEN RETURN NULL; END IF;
-  IF _source LIKE 'bot:liquidate:%' AND _side<>'sell' THEN RETURN NULL; END IF;
+  IF _source LIKE 'bot:liquidate:%' THEN
+    IF _side<>'sell' OR s.allocation_mode<>'assets' THEN RETURN NULL; END IF;
+    SELECT COALESCE(sum(floor((p->>'units')::numeric)),0) INTO seed_qty
+      FROM jsonb_array_elements(s.seed_assets) p WHERE p->>'symbol'=_symbol AND (p->>'units')::numeric>0;
+    SELECT COALESCE(sum(quantity),0) INTO sold_qty FROM public.broker_orders
+      WHERE strategy_id=s.id AND symbol=_symbol AND source LIKE 'bot:liquidate:%'
+        AND side='sell' AND status='filled' AND ledger_applied;
+    IF seed_qty-sold_qty < 1 OR _quantity>seed_qty-sold_qty THEN RETURN NULL; END IF;
+  END IF;
   IF EXISTS(SELECT 1 FROM public.broker_orders WHERE account_id=s.account_id AND (status IN ('pending','sent') OR (source LIKE 'bot:%' AND status='filled' AND NOT ledger_applied))) THEN RETURN NULL; END IF;
   IF (SELECT count(*) FROM public.broker_orders WHERE created_at >= date_trunc('day',now())) >= cfg.max_orders_per_day THEN RETURN NULL; END IF;
   IF (SELECT count(*) FROM public.broker_orders WHERE strategy_id=s.id AND created_at >= date_trunc('day',now())) >= s.max_orders_per_day THEN RETURN NULL; END IF;
@@ -47,6 +55,8 @@ BEGIN
     IF confirmed < o.quantity OR o.position_before IS NULL THEN CONTINUE; END IF;
     IF o.side='buy' THEN
       UPDATE public.strategies SET holding=o.symbol,units=units+o.quantity,cash_capital=GREATEST(cash_capital-o.order_value*1.0012,0),reserved_capital=GREATEST(reserved_capital-o.reserved_value,0),updated_at=now() WHERE id=o.strategy_id;
+    ELSIF o.source LIKE 'bot:liquidate:%' THEN
+      UPDATE public.strategies SET cash_capital=cash_capital+o.order_value*0.9988,updated_at=now() WHERE id=o.strategy_id;
     ELSE
       UPDATE public.strategies SET units=GREATEST(units-o.quantity,0),holding=CASE WHEN units<=o.quantity THEN NULL ELSE holding END,cash_capital=cash_capital+o.order_value*0.9988,updated_at=now() WHERE id=o.strategy_id;
     END IF;
