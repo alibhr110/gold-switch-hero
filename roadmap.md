@@ -1,5 +1,6 @@
 # Roadmap
 
+- [x] Add visible rejection action for pending manual requests in each bot's order table, with progress and error states
 - [x] Restrict initial liquidation to explicitly allocated seed assets and remaining allocated quantity in generation, atomic enqueueing and runner delivery; reproduced five failures and passed 28 tests after correction
 - [ ] Diagnose missing initial base-fund purchase for user's pair bot — local startup tests pass; waiting on VPS runner mode, live settings and migration status
 
