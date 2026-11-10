@@ -1,6 +1,6 @@
 # Roadmap
 
-- [ ] Restrict initial liquidation to explicitly allocated seed assets and remaining allocated quantity, in both live processing and atomic enqueueing; reproduce and test unintended دسینا sale
+- [x] Restrict initial liquidation to explicitly allocated seed assets and remaining allocated quantity in generation, atomic enqueueing and runner delivery; reproduced five failures and passed 28 tests after correction
 - [ ] Diagnose missing initial base-fund purchase for user's pair bot — local startup tests pass; waiting on VPS runner mode, live settings and migration status
 
 - [x] Embed compact transparent logo in login and shared header to remove image-path dependency; browser confirmed embedded image loads
@@ -13,7 +13,7 @@
 - [x] Test startup rules and verify logo rendering
 - [x] Bot orders: 10s portfolio-based partial-fill loop (cancel remainder, re-order at new price until complete)
 - [x] Keep actual order volume; cancel on invalid snapshots and require valid post-cancellation quantities before replacement
-- [x] Initial liquidation: sell non-fund portfolio assets to cash before buying base fund
+- [x] Initial liquidation: sell only explicitly allocated assets to cash before buying base fund
 - [ ] Install database changes and new bot on user's VPS — requires user execution of selfhost update guide
 - [ ] Verify authenticated real-account flow — Cloud database unavailable; VPS access is not available
 
