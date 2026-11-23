@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { deleteBot, listBots, setBotEnabled } from "@/lib/bots.functions";
 import { UnitProfitChart, type UnitProfitPoint } from "@/components/UnitProfitChart";
 import { Button } from "@/components/ui/button";
-import { rejectOrder } from "@/lib/strategies.functions";
+import { rejectOrder, updateStrategy } from "@/lib/strategies.functions";
 import { X } from "lucide-react";
 import * as XLSX from "xlsx";
 
@@ -34,6 +34,7 @@ function BotsPage() {
   const toggle = useServerFn(setBotEnabled);
   const remove = useServerFn(deleteBot);
   const reject = useServerFn(rejectOrder);
+  const saveMode = useServerFn(updateStrategy);
 
   const { data } = useQuery({
     queryKey: ["bots"],
@@ -51,6 +52,10 @@ function BotsPage() {
   });
   const rejectMut = useMutation({
     mutationFn: (id: number) => reject({ data: { id } }),
+    onSuccess: invalidate,
+  });
+  const modeMut = useMutation({
+    mutationFn: (v: { id: string; mode: "auto" | "manual" }) => saveMode({ data: v }),
     onSuccess: invalidate,
   });
 
@@ -252,6 +257,20 @@ function BotsPage() {
               >
                 {b.enabled ? "توقف فعالیت ربات" : "فعال کردن ربات"}
               </button>
+              <button
+                disabled={modeMut.isPending}
+                onClick={() => {
+                  const next = b.mode === "auto" ? "manual" : "auto";
+                  if (next === "auto" && !window.confirm("در حالت خودکار، سفارش‌های ربات بدون تأیید شما به کارگزاری ارسال می‌شوند. ادامه می‌دهید؟")) return;
+                  modeMut.mutate({ id: b.id, mode: next });
+                }}
+                className="rounded-md border border-border px-3 py-2"
+              >
+                {b.mode === "auto" ? "تبدیل به حالت دستی" : "تبدیل به حالت خودکار"}
+              </button>
+              {modeMut.isError && modeMut.variables?.id === b.id && (
+                <span role="alert" className="self-center text-destructive">تغییر حالت انجام نشد.</span>
+              )}
               <button
                 onClick={() => delMut.mutate(b.id)}
                 className="rounded-md border border-rose-500/40 px-3 py-2 text-rose-500"
