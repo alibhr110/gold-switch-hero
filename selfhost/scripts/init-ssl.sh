@@ -17,9 +17,7 @@ set -a; source .env; set +a
 
 echo "==> Domain: $DOMAIN"
 
-if [ -z "${NODE_IMAGE:-}" ]; then
-  export NODE_IMAGE="$(bash scripts/node-image.sh)"
-fi
+source scripts/docker-images.sh
 
 # 1) Build the app with the final public URL baked in
 docker compose build app
@@ -28,11 +26,11 @@ docker compose build app
 #    start BEFORE the real certificate exists.
 docker compose up -d certbot >/dev/null
 VOL="$(docker compose ps -q certbot)"
-sh_in_vol() { docker run --rm --volumes-from "$VOL" --entrypoint sh alpine:3.20 -c "$1"; }
+sh_in_vol() { docker run --rm --volumes-from "$VOL" --entrypoint sh "$ALPINE_IMAGE" -c "$1"; }
 
 if ! sh_in_vol "test -f /etc/letsencrypt/live/$DOMAIN/privkey.pem"; then
   sh_in_vol "mkdir -p /etc/letsencrypt/live/$DOMAIN"
-  docker run --rm --volumes-from "$VOL" --entrypoint openssl alpine/openssl:latest \
+  docker run --rm --volumes-from "$VOL" --entrypoint openssl "$OPENSSL_IMAGE" \
     req -x509 -nodes -newkey rsa:2048 -days 1 \
     -keyout "/etc/letsencrypt/live/$DOMAIN/privkey.pem" \
     -out "/etc/letsencrypt/live/$DOMAIN/fullchain.pem" \

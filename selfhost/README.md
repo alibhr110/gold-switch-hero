@@ -54,8 +54,7 @@ bash scripts/restore-dump.sh
 ## ۴) اجرای کل سیستم
 
 ```bash
-docker compose up -d --build
-docker compose ps
+bash scripts/start.sh
 ```
 
 - داشبورد: `http://آی‌پی‌سرور:8080`
@@ -95,19 +94,19 @@ cd /opt/gold/selfhost && bash scripts/update.sh
 
 ### اگر دریافت تصویر پایه یا بسته‌ها با خطای 403 متوقف شده بود
 
-`bash scripts/update.sh` پیش از ساخت، تصویر `node:22-bookworm-slim` را از Docker Hub و سپس میرورهای رسمی و ایرانی آزمایش می‌کند و اولین منبع سالم را انتخاب می‌کند. برای انتخاب دستی می‌توانید `NODE_IMAGE` را هنگام اجرای همان اسکریپت مقداردهی کنید.
+اسکریپت‌های `start.sh`، `update.sh`، `restore-dump.sh` و `init-ssl.sh` پیش از دریافت، تصویرهای لازم را از Docker Hub و سپس میرورهای رسمی و ایرانی آزمایش می‌کنند و اولین منبع سالم را انتخاب می‌کنند. تصویرهایی که قبلاً روی سرور موجودند دوباره بررسی نمی‌شوند. برای انتخاب دستی تصویر Node می‌توانید `NODE_IMAGE` را هنگام اجرای اسکریپت مقداردهی کنید.
 
 برای بسته‌های npm، نسخهٔ جدید هنگام ساخت اولین منبع در دسترس را خودش انتخاب می‌کند: اول `registry.npmjs.org`
 و اگر از ایران مسدود بود، میرورهای داخلی (رانفلر، گره، کرگدن، رسانگار). نسخه‌ها و شناسهٔ صحت
 بسته‌ها تغییر نمی‌کنند. برای اجبار یک منبع خاص، در `selfhost/.env` بنویسید:
 `NPM_REGISTRY=https://mirror-npm.runflare.com/`
-برای ساخت دوباره فقط برنامه (بدون تغییر یا پاک‌کردن دیتابیس):
+برای ساخت دوباره و اجرای برنامه، بدون پاک‌کردن داده‌ها:
 
 ```bash
 cd /opt/gold
 git pull --ff-only
 cd selfhost
-docker compose build --no-cache app && docker compose up -d app
+bash scripts/update.sh
 docker compose logs --tail=60 app
 ```
 

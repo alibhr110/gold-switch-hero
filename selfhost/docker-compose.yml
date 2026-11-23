@@ -1,6 +1,6 @@
 services:
   db:
-    image: supabase/postgres:15.8.1.060
+    image: ${DB_IMAGE:-supabase/postgres:15.8.1.060}
     container_name: gold-db
     restart: unless-stopped
     environment:
@@ -19,7 +19,7 @@ services:
       retries: 20
 
   auth:
-    image: supabase/gotrue:v2.158.1
+    image: ${AUTH_IMAGE:-supabase/gotrue:v2.158.1}
     container_name: gold-auth
     restart: unless-stopped
     depends_on:
@@ -49,7 +49,7 @@ services:
       GOTRUE_LOG_LEVEL: info
 
   rest:
-    image: postgrest/postgrest:v12.2.3
+    image: ${REST_IMAGE:-postgrest/postgrest:v12.2.3}
     container_name: gold-rest
     restart: unless-stopped
     depends_on:
@@ -63,7 +63,7 @@ services:
       PGRST_DB_USE_LEGACY_GUCS: "true"
 
   gateway:
-    image: nginx:1.27-alpine
+    image: ${NGINX_IMAGE:-nginx:1.27-alpine}
     container_name: gold-gateway
     restart: unless-stopped
     depends_on:
@@ -103,7 +103,7 @@ services:
   # Public HTTPS entry: dashboard + auth/db API behind one domain with SSL.
   # Set up with:  bash scripts/init-ssl.sh
   edge-nginx:
-    image: nginx:1.27-alpine
+    image: ${NGINX_IMAGE:-nginx:1.27-alpine}
     container_name: gold-edge
     restart: unless-stopped
     depends_on:
@@ -119,7 +119,7 @@ services:
 
   # Renews the Let's Encrypt certificate twice a day.
   certbot:
-    image: certbot/certbot
+    image: ${CERTBOT_IMAGE:-certbot/certbot:latest}
     container_name: gold-certbot
     restart: unless-stopped
     volumes:

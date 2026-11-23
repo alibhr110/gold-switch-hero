@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Apply reachable Docker image selection to initial startup, database restore, SSL utilities and every Compose service; 11 registry tests passed
+
 - [x] Add automatic reachable Node base-image selection for VPS builds blocked by Docker Hub 403; fallback, override and total-failure tests passed
 
 - [x] Add visible rejection action for pending manual requests in each bot's order table, with progress and error states

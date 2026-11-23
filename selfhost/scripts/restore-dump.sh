@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 PGPW="$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2-)"
 DBUSER="supabase_admin"
 
+export DB_IMAGE="$(bash scripts/docker-image.sh "${DB_IMAGE:-supabase/postgres:15.8.1.060}")"
 docker compose up -d db
 echo "waiting for database..."
 until docker compose exec -T -e PGPASSWORD="$PGPW" db pg_isready -U "$DBUSER" >/dev/null 2>&1; do sleep 2; done

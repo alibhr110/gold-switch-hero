@@ -43,5 +43,5 @@ test("انتخاب دستی تصویر پایه بدون بررسی شبکه ح�
 test("نبود هیچ منبع سالم با پیام روشن متوقف می‌شود", () => {
   const result = runSelector("#!/bin/sh\nexit 1\n");
   assert.equal(result.status, 1);
-  assert.match(result.stderr, /هیچ منبعی برای تصویر Node پاسخ نداد/);
+  assert.match(result.stderr, /هیچ منبعی برای تصویر node:22-bookworm-slim پاسخ نداد/);
 });
