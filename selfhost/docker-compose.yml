@@ -83,6 +83,7 @@ services:
         VITE_SUPABASE_PUBLISHABLE_KEY: ${ANON_KEY}
         VITE_SUPABASE_PROJECT_ID: selfhosted
         NPM_REGISTRY: ${NPM_REGISTRY:-auto}
+        NODE_IMAGE: ${NODE_IMAGE:-node:22-bookworm-slim}
     container_name: gold-app
     restart: unless-stopped
     depends_on:

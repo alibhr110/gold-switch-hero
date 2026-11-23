@@ -1,5 +1,7 @@
 # Roadmap
 
+- [x] Add automatic reachable Node base-image selection for VPS builds blocked by Docker Hub 403; fallback, override and total-failure tests passed
+
 - [x] Add visible rejection action for pending manual requests in each bot's order table, with progress and error states
 - [x] Add per-bot manual/automatic mode switch with confirmation before enabling automatic orders
 - [x] Restrict initial liquidation to explicitly allocated seed assets and remaining allocated quantity in generation, atomic enqueueing and runner delivery; reproduced five failures and passed 28 tests after correction

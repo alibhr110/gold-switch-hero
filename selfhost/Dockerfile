@@ -1,5 +1,7 @@
 # Build and run the dashboard on your own server (plain Node.js, no Cloudflare).
-FROM node:22-bookworm-slim AS build
+# اسکریپت به‌روزرسانی در صورت مسدود بودن Docker Hub، میرور سالم را در این متغیر می‌گذارد.
+ARG NODE_IMAGE=node:22-bookworm-slim
+FROM ${NODE_IMAGE} AS build
 WORKDIR /app
 
 ARG VITE_SUPABASE_URL
@@ -23,7 +25,7 @@ COPY . .
 # node-server preset (see selfhost/vite.selfhost.config.ts)
 RUN bunx vite build --config selfhost/vite.selfhost.config.ts
 
-FROM node:22-bookworm-slim AS runtime
+FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000
 COPY --from=build /app/.output ./.output

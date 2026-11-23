@@ -17,6 +17,10 @@ set -a; source .env; set +a
 
 echo "==> Domain: $DOMAIN"
 
+if [ -z "${NODE_IMAGE:-}" ]; then
+  export NODE_IMAGE="$(bash scripts/node-image.sh)"
+fi
+
 # 1) Build the app with the final public URL baked in
 docker compose build app
 
