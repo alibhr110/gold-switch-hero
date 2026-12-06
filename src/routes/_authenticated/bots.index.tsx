@@ -7,6 +7,7 @@ import { UnitProfitChart, type UnitProfitPoint } from "@/components/UnitProfitCh
 import { Button } from "@/components/ui/button";
 import { rejectOrder, updateStrategy } from "@/lib/strategies.functions";
 import { X } from "lucide-react";
+import { canRejectOrder, validBrokerOrderReference } from "@/lib/order-report";
 import * as XLSX from "xlsx";
 
 export const Route = createFileRoute("/_authenticated/bots/")({
@@ -27,6 +28,29 @@ export const Route = createFileRoute("/_authenticated/bots/")({
 });
 
 const rial = (n: number) => Math.round(n).toLocaleString("fa-IR") + " ریال";
+
+type OrderStatusInput = {
+  status: string;
+  needs_approval: boolean;
+  broker_order_id: string | null;
+  error: string | null;
+};
+
+function orderStatusLabel(order: OrderStatusInput) {
+  const brokerReference = validBrokerOrderReference(order.broker_order_id);
+  if (order.status === "pending") return order.needs_approval ? "در انتظار تأیید" : "در صف ارسال";
+  if (order.status === "sent" && !brokerReference) {
+    return order.error?.includes("UNCERTAIN:") ? "نیازمند بررسی در کارگزاری" : "در حال ارسال";
+  }
+  if (order.status === "sent") return "ثبت‌شده در کارگزاری";
+  if (order.status === "filled") {
+    if (order.broker_order_id?.toUpperCase().includes("DRY-RUN")) return "آزمایشی؛ ارسال نشده";
+    return brokerReference ? "انجام‌شده" : "وضعیت نامعتبر؛ بررسی شود";
+  }
+  if (order.status === "failed") return "ناموفق";
+  if (order.status === "canceled") return "لغوشده";
+  return order.status;
+}
 
 function BotsPage() {
   const qc = useQueryClient();
@@ -198,22 +222,34 @@ function BotsPage() {
                       <td>{o.side === "buy" ? "خرید" : "فروش"}</td>
                       <td className="font-mono">{Number(o.quantity).toLocaleString("fa-IR")}</td>
                       <td className="font-mono">{Number(o.price).toLocaleString("fa-IR")}</td>
-                      <td>{o.status === "pending" && o.needs_approval ? "در انتظار تأیید" : o.status === "canceled" ? "لغوشده" : o.status}</td>
+                      <td className="max-w-44">
+                        <div>{orderStatusLabel(o)}</div>
+                        {o.error && (
+                          <div className="mt-1 text-[10px] leading-4 text-rose-500" dir="auto" title={o.error}>
+                            {o.error.replaceAll("UNCERTAIN:", "وضعیت نامطمئن:")}
+                          </div>
+                        )}
+                      </td>
                       <td className="py-1">
-                        {o.status === "pending" && o.needs_approval && (
+                        {canRejectOrder(o) && (
                           <Button
                             variant="outline"
                             size="sm"
                             disabled={rejectMut.isPending}
-                            aria-label={`رد درخواست ${o.side === "buy" ? "خرید" : "فروش"} ${o.symbol} شماره ${o.id}`}
-                            onClick={() => rejectMut.mutate(o.id)}
+                            aria-label={`${o.status === "filled" ? "اصلاح سفارش نامعتبر" : "رد درخواست"} ${o.side === "buy" ? "خرید" : "فروش"} ${o.symbol} شماره ${o.id}`}
+                            onClick={() => {
+                              if (o.status === "filled" && !window.confirm("فقط اگر در کارگزاری چنین سفارشی ثبت یا انجام نشده است، این رکورد اشتباه را لغو کنید. آیا در کارگزاری بررسی کرده‌اید؟")) return;
+                              rejectMut.mutate(o.id);
+                            }}
                           >
                             <X className="size-4" />
-                            {rejectMut.isPending && rejectMut.variables === o.id ? "در حال رد…" : "رد درخواست"}
+                            {rejectMut.isPending && rejectMut.variables === o.id
+                              ? "در حال انجام…"
+                              : o.status === "filled" ? "اصلاح سفارش نامعتبر" : "رد درخواست"}
                           </Button>
                         )}
                         {rejectMut.isError && rejectMut.variables === o.id && (
-                          <p role="alert" className="mt-1 text-destructive">رد درخواست انجام نشد؛ دوباره تلاش کنید.</p>
+                          <p role="alert" className="mt-1 text-destructive">عملیات انجام نشد؛ دوباره تلاش کنید.</p>
                         )}
                       </td>
                     </tr>

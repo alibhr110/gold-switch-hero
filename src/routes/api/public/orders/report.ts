@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { isRunnerReportStatus, validBrokerOrderReference } from "@/lib/order-report";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -12,8 +13,6 @@ function json(status: number, body: unknown) {
     headers: { "Content-Type": "application/json", ...cors },
   });
 }
-
-const STATUSES = ["pending", "sent", "filled", "failed", "canceled"] as const;
 
 export const Route = createFileRoute("/api/public/orders/report")({
   server: {
@@ -36,21 +35,26 @@ export const Route = createFileRoute("/api/public/orders/report")({
         }
         const id = Number(body?.id);
         const status = String(body?.status ?? "");
-        if (!id || !STATUSES.includes(status as (typeof STATUSES)[number]))
-          return json(400, { error: "Missing or invalid 'id' / 'status'" });
+        if (!id || !isRunnerReportStatus(status)) {
+          return json(400, { error: "وضعیت انجام‌شده فقط پس از تطبیق پرتفو ثبت می‌شود" });
+        }
+        const brokerOrderId = validBrokerOrderReference(body?.brokerOrderId);
+        if (body?.brokerOrderId != null && !brokerOrderId) {
+          return json(400, { error: "شناسه سفارش کارگزاری معتبر نیست" });
+        }
 
         const nowIso = new Date().toISOString();
         const update: Record<string, unknown> = { status };
         if (status === "sent") update["sent_at"] = nowIso;
         else update["finished_at"] = nowIso;
-        if (body?.brokerOrderId != null) update["broker_order_id"] = String(body.brokerOrderId);
+        if (brokerOrderId) update["broker_order_id"] = brokerOrderId;
         if (body?.error != null) update["error"] = String(body.error).slice(0, 2000);
         if (body?.raw != null) update["raw_response"] = body.raw;
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: order } = await supabaseAdmin.from("broker_orders").select("*").eq("id", id).maybeSingle();
         if (!order) return json(404, { error: "سفارش پیدا نشد" });
-        if (status === "sent" && body?.brokerOrderId == null) {
+        if (status === "sent" && !brokerOrderId) {
           const [{ data: settings }, { data: strategy }] = await Promise.all([
             supabaseAdmin.from("bot_settings").select("*").eq("id", "main").maybeSingle(),
             supabaseAdmin.from("strategies").select("enabled").eq("id", order.strategy_id ?? "").maybeSingle(),
@@ -61,7 +65,7 @@ export const Route = createFileRoute("/api/public/orders/report")({
           .from("broker_orders")
           .update(update as never)
           .eq("id", id);
-        if (status === "sent" && body?.brokerOrderId == null) query = query.eq("status", "pending").eq("needs_approval", false);
+        if (status === "sent" && !brokerOrderId) query = query.eq("status", "pending").eq("needs_approval", false);
         else query = query.in("status", ["pending", "sent"]);
         const { data: changed, error } = await query.select("id");
         if (error) return json(500, { error: error.message });

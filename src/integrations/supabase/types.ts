@@ -24,6 +24,7 @@ export type Database = {
           max_price_dev_pct: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           emergency_stop?: boolean
           id: string
@@ -57,11 +58,12 @@ export type Database = {
           last_seen_at: string | null
           logged_in: boolean
           password_enc: string
-          portfolio: Json
+          portfolio: NonNullable<Json>
           tradeable_balance: number
           updated_at: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           balance?: number
@@ -74,7 +76,7 @@ export type Database = {
           last_seen_at?: string | null
           logged_in?: boolean
           password_enc: string
-          portfolio?: Json
+          portfolio?: NonNullable<Json>
           tradeable_balance?: number
           updated_at?: string
           username: string
@@ -91,7 +93,7 @@ export type Database = {
           last_seen_at?: string | null
           logged_in?: boolean
           password_enc?: string
-          portfolio?: Json
+          portfolio?: NonNullable<Json>
           tradeable_balance?: number
           updated_at?: string
           username?: string
@@ -107,12 +109,15 @@ export type Database = {
           error: string | null
           finished_at: string | null
           id: number
+          ledger_applied: boolean
           level_index: number
           needs_approval: boolean
           order_value: number
+          position_before: number | null
           price: number
           quantity: number
           raw_response: Json | null
+          reserved_value: number
           sent_at: string | null
           side: string
           source: string
@@ -120,6 +125,7 @@ export type Database = {
           strategy_id: string | null
           symbol: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           approved_at?: string | null
@@ -128,12 +134,15 @@ export type Database = {
           error?: string | null
           finished_at?: string | null
           id?: number
+          ledger_applied?: boolean
           level_index?: number
           needs_approval?: boolean
           order_value?: number
+          position_before?: number | null
           price: number
           quantity: number
           raw_response?: Json | null
+          reserved_value?: number
           sent_at?: string | null
           side: string
           source: string
@@ -149,12 +158,15 @@ export type Database = {
           error?: string | null
           finished_at?: string | null
           id?: number
+          ledger_applied?: boolean
           level_index?: number
           needs_approval?: boolean
           order_value?: number
+          position_before?: number | null
           price?: number
           quantity?: number
           raw_response?: Json | null
+          reserved_value?: number
           sent_at?: string | null
           side?: string
           source?: string
@@ -173,6 +185,7 @@ export type Database = {
           logged_in: boolean
           note: string | null
         }
+        ComputedFields: never
         Insert: {
           id: string
           last_error?: string | null
@@ -201,6 +214,7 @@ export type Database = {
           value_after: number | null
           value_before: number | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           id?: number
@@ -233,17 +247,18 @@ export type Database = {
         Row: {
           fetched_at: string
           id: string
-          rows: Json
+          rows: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           fetched_at?: string
           id: string
-          rows?: Json
+          rows?: NonNullable<Json>
         }
         Update: {
           fetched_at?: string
           id?: string
-          rows?: Json
+          rows?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -264,6 +279,7 @@ export type Database = {
           unit_profit: number
           units: number
         }
+        ComputedFields: never
         Insert: {
           band_pct?: number
           funds: string[]
@@ -311,6 +327,7 @@ export type Database = {
           units_after: number
           units_before: number | null
         }
+        ComputedFields: never
         Insert: {
           buy_price: number
           dev_pct?: number | null
@@ -352,6 +369,7 @@ export type Database = {
           symbol: string
           t: string
         }
+        ComputedFields: never
         Insert: {
           id?: number
           price: number
@@ -373,6 +391,7 @@ export type Database = {
           label: string | null
           symbol: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -393,6 +412,7 @@ export type Database = {
           symbol: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           isin: string
           symbol: string
@@ -422,6 +442,7 @@ export type Database = {
           units: number
           use_bid_ask: boolean
         }
+        ComputedFields: never
         Insert: {
           band_pct?: number
           cash_capital?: number
@@ -472,6 +493,7 @@ export type Database = {
           to_fund: string
           units_sold: number
         }
+        ComputedFields: never
         Insert: {
           buy_price: number
           commission?: number
@@ -527,6 +549,7 @@ export type Database = {
           start_units_a: number
           units: number
         }
+        ComputedFields: never
         Insert: {
           cash_capital?: number
           holding?: string | null
@@ -579,6 +602,7 @@ export type Database = {
           symbol_b: string
           use_bid_ask: boolean
         }
+        ComputedFields: never
         Insert: {
           band_pct?: number
           created_at?: string
@@ -614,6 +638,7 @@ export type Database = {
           email: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           approved?: boolean
           created_at?: string
@@ -637,6 +662,7 @@ export type Database = {
           ratio: number
           t: string
         }
+        ComputedFields: never
         Insert: {
           a: number
           b: number
@@ -687,11 +713,12 @@ export type Database = {
           ref_symbol: string | null
           reserved_capital: number
           sample_interval_sec: number
-          seed_assets: Json
+          seed_assets: NonNullable<Json>
           units: number
           updated_at: string
           use_bid_ask: boolean
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           allocated_capital?: number
@@ -715,7 +742,7 @@ export type Database = {
           ref_symbol?: string | null
           reserved_capital?: number
           sample_interval_sec?: number
-          seed_assets?: Json
+          seed_assets?: NonNullable<Json>
           units?: number
           updated_at?: string
           use_bid_ask?: boolean
@@ -743,7 +770,7 @@ export type Database = {
           ref_symbol?: string | null
           reserved_capital?: number
           sample_interval_sec?: number
-          seed_assets?: Json
+          seed_assets?: NonNullable<Json>
           units?: number
           updated_at?: string
           use_bid_ask?: boolean
@@ -765,6 +792,7 @@ export type Database = {
           t: string
           value: number
         }
+        ComputedFields: never
         Insert: {
           id?: number
           strategy_id: string
@@ -800,6 +828,7 @@ export type Database = {
           trade_value: number | null
           volume: number | null
         }
+        ComputedFields: never
         Insert: {
           ask?: number | null
           bid?: number | null
@@ -841,6 +870,7 @@ export type Database = {
           to_side: string
           units_sold: number
         }
+        ComputedFields: never
         Insert: {
           buy_price: number
           commission: number
@@ -885,6 +915,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -908,6 +939,10 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      reconcile_bot_snapshot: {
+        Args: { _account_id: string }
+        Returns: undefined
       }
       release_strategy_capital: {
         Args: { _amount: number; _strategy_id: string }

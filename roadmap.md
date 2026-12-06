@@ -1,5 +1,9 @@
 # Roadmap
 
+- [x] Require real broker order references and portfolio reconciliation before showing an order as filled; show uncertain submissions for manual review
+- [x] Calculate portfolio value from latest market price instead of average purchase price
+- [ ] Install runner, server and database fixes on user's VPS and verify against the real broker — requires user execution and broker confirmation
+
 - [x] Apply reachable Docker image selection to initial startup, database restore, SSL utilities and every Compose service; 11 registry tests passed
 
 - [x] Add automatic reachable Node base-image selection for VPS builds blocked by Docker Hub 403; fallback, override and total-failure tests passed
@@ -7,7 +11,7 @@
 - [x] Add visible rejection action for pending manual requests in each bot's order table, with progress and error states
 - [x] Add per-bot manual/automatic mode switch with confirmation before enabling automatic orders
 - [x] Restrict initial liquidation to explicitly allocated seed assets and remaining allocated quantity in generation, atomic enqueueing and runner delivery; reproduced five failures and passed 28 tests after correction
-- [ ] Diagnose missing initial base-fund purchase for user's pair bot — local startup tests pass; waiting on VPS runner mode, live settings and migration status
+- [x] Diagnose missing initial base-fund purchase — VPS runner was outdated; current startup path retested
 
 - [x] Embed compact transparent logo in login and shared header to remove image-path dependency; browser confirmed embedded image loads
 
@@ -20,8 +24,6 @@
 - [x] Bot orders: 10s portfolio-based partial-fill loop (cancel remainder, re-order at new price until complete)
 - [x] Keep actual order volume; cancel on invalid snapshots and require valid post-cancellation quantities before replacement
 - [x] Initial liquidation: sell only explicitly allocated assets to cash before buying base fund
-- [ ] Install database changes and new bot on user's VPS — requires user execution of selfhost update guide
-- [ ] Verify authenticated real-account flow — Cloud database unavailable; VPS access is not available
 
 - [x] Add shared account dropdown at top-left on authenticated pages
 - [x] Add shared navigation menu at top-right on authenticated pages

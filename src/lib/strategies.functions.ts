@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { canRejectOrder } from "./order-report";
 
 export type StrategyPatch = {
   id: string;
@@ -204,10 +205,18 @@ export const rejectOrder = createServerFn({ method: "POST" })
   .inputValidator((input: { id: number }) => input)
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: order, error: readError } = await supabaseAdmin
+      .from("broker_orders")
+      .select("source,status,needs_approval,ledger_applied,broker_order_id")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (!order || !canRejectOrder(order)) throw new Error("این سفارش قابل رد یا اصلاح از داشبورد نیست");
     const { error } = await supabaseAdmin
       .from("broker_orders")
       .update({ status: "canceled", finished_at: new Date().toISOString() } as never)
-      .eq("id", data.id);
+      .eq("id", data.id)
+      .eq("status", order.status);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

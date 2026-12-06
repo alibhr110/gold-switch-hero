@@ -12,7 +12,14 @@ import {
 const fmt = (n: number | null | undefined) =>
   n == null ? "—" : Math.round(Number(n)).toLocaleString("fa-IR") + " ریال";
 
-type Holding = { symbol?: string; quantity?: number; value?: number };
+type Holding = {
+  symbol?: string;
+  quantity?: number;
+  value?: number | null;
+  marketPrice?: number | null;
+  averagePrice?: number | null;
+  costValue?: number | null;
+};
 
 export function AccountsCard() {
   const qc = useQueryClient();
@@ -147,12 +154,14 @@ export function AccountsCard() {
               </div>
 
               {holdings.length > 0 && (
-                <table className="w-full text-xs">
+                <div className="overflow-x-auto">
+                <table className="w-full min-w-[420px] text-xs">
                   <thead className="text-muted-foreground">
                     <tr>
                       <th className="text-right font-normal py-1">نماد</th>
                       <th className="text-right font-normal">تعداد</th>
-                      <th className="text-right font-normal">ارزش</th>
+                      <th className="text-right font-normal">آخرین قیمت</th>
+                      <th className="text-right font-normal">ارزش روز</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -162,11 +171,13 @@ export function AccountsCard() {
                         <td className="font-mono">
                           {Number(h.quantity ?? 0).toLocaleString("fa-IR")}
                         </td>
+                        <td className="font-mono">{fmt(h.marketPrice)}</td>
                         <td className="font-mono">{fmt(h.value)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
 
               {a.last_error && <div className="text-[11px] text-rose-500">{a.last_error}</div>}

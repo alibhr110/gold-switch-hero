@@ -1,9 +1,18 @@
 """آزمون سفارش‌ها بدون اتصال به کارگزاری یا ارسال معامله واقعی."""
 import ast
+import importlib.util
 from pathlib import Path
+import sys
 import threading
 import types
 import unittest
+
+BOT_PATH = Path(__file__).with_name("taban_bot.py")
+sys.path.insert(0, str(BOT_PATH.parent))
+SPEC = importlib.util.spec_from_file_location("taban_bot_under_test", BOT_PATH)
+assert SPEC and SPEC.loader
+bot_module = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(bot_module)
 
 
 class BotOrderTests(unittest.TestCase):
@@ -74,6 +83,54 @@ class BotOrderTests(unittest.TestCase):
         session.get = lambda url: types.SimpleNamespace(
             status_code=200, json=lambda: {"IsSuccessfull": True, "Data": []})
         self.assertEqual(original(session, "عیار"), 0)
+
+
+class PortfolioValueTests(unittest.TestCase):
+    def test_market_value_uses_last_trade_not_average_purchase(self):
+        holding = bot_module.portfolio_holding({
+            "SymbolFa": "عیار", "RemainQuantity": 10,
+            "AveragePrice": 100, "LastTradePrice": 130,
+            "TotalRemainPrice": 1000,
+        })
+        self.assertEqual(holding["marketPrice"], 130)
+        self.assertEqual(holding["value"], 1300)
+        self.assertEqual(holding["averagePrice"], 100)
+        self.assertEqual(holding["costValue"], 1000)
+
+    def test_purchase_cost_is_not_used_as_market_value(self):
+        holding = bot_module.portfolio_holding({
+            "SymbolFa": "عیار", "RemainQuantity": 10,
+            "AveragePrice": 100, "TotalRemainPrice": 1000,
+        })
+        self.assertIsNone(holding["marketPrice"])
+        self.assertIsNone(holding["value"])
+        self.assertEqual(holding["costValue"], 1000)
+
+
+class BrokerOrderIdTests(unittest.TestCase):
+    def setUp(self):
+        self.previous_dry_run = bot_module.DRY_RUN
+        bot_module.DRY_RUN = False
+
+    def tearDown(self):
+        bot_module.DRY_RUN = self.previous_dry_run
+
+    def session_with_response(self, payload):
+        session = bot_module.BrokerSession.__new__(bot_module.BrokerSession)
+        session.label = "آزمون"
+        session.urls = {"order": "test"}
+        session.post = lambda url, body: types.SimpleNamespace(status_code=200, json=lambda: payload)
+        return session
+
+    def test_order_id_inside_data_list_is_accepted(self):
+        session = self.session_with_response({"IsSuccessfull": True, "Data": [{"OrderId": 12345}]})
+        self.assertEqual(session.send_one("TEST", "buy", 100, 10), ("12345", None))
+
+    def test_success_without_order_id_requires_manual_check(self):
+        session = self.session_with_response({"IsSuccessfull": True, "Data": []})
+        broker_id, error = session.send_one("TEST", "buy", 100, 10)
+        self.assertIsNone(broker_id)
+        self.assertIn("UNCERTAIN:", error)
 
 
 if __name__ == "__main__":

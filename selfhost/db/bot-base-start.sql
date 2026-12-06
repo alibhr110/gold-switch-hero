@@ -50,6 +50,10 @@ DECLARE o public.broker_orders%ROWTYPE; a public.broker_accounts%ROWTYPE; actual
 BEGIN
   SELECT * INTO a FROM public.broker_accounts WHERE id=_account_id FOR UPDATE;
   FOR o IN SELECT * FROM public.broker_orders WHERE account_id=_account_id AND source LIKE 'bot:%' AND NOT ledger_applied AND status IN ('sent','filled') FOR UPDATE LOOP
+    -- ثبت یا وضعیت قدیمی بدون شناسه واقعی کارگزاری، مدرک اجرا نیست.
+    IF NULLIF(BTRIM(o.broker_order_id),'') IS NULL
+       OR o.broker_order_id ILIKE '%DRY-RUN%'
+       OR o.broker_order_id ~* '(^|[,[:space:]])ok(@|$)' THEN CONTINUE; END IF;
     SELECT COALESCE(sum((p->>'quantity')::numeric),0) INTO actual FROM jsonb_array_elements(a.portfolio) p WHERE p->>'symbol'=o.symbol;
     confirmed := CASE WHEN o.side='buy' THEN actual-o.position_before ELSE o.position_before-actual END;
     IF confirmed < o.quantity OR o.position_before IS NULL THEN CONTINUE; END IF;

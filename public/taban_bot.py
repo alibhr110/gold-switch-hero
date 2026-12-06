@@ -69,10 +69,13 @@ SYMBOL_KEYS = ("symbolfa", "symbolfaname", "symbolname", "symbol", "instrumentna
                "instrumenttitle", "name", "title", "symboltitle")
 QUANTITY_KEYS = ("remainquantity", "remain", "count", "quantity", "assetcount",
                  "totalcount", "shares", "volume", "remaincount", "tedad")
-VALUE_KEYS = ("totalremainprice", "totalvalue", "value", "assetvalue", "marketvalue",
-              "finalvalue", "totalprice", "lastvalue")
-PRICE_KEYS = ("averageprice", "lastprice", "closingprice", "price", "finalprice",
-              "lasttradeprice")
+# ارزش روز و بهای تمام‌شده جدا هستند؛ میانگین خرید هرگز قیمت روز نیست.
+MARKET_VALUE_KEYS = ("marketvalue", "totalmarketvalue", "currentvalue", "lastvalue", "finalvalue")
+MARKET_PRICE_KEYS = ("lasttradeprice", "lastprice", "closingprice", "closeprice",
+                     "currentprice", "finalprice", "price")
+AVERAGE_PRICE_KEYS = ("averageprice", "avgprice", "purchaseprice", "buyaverageprice", "costprice")
+COST_VALUE_KEYS = ("totalremainprice", "totalvalue", "value", "assetvalue", "totalprice",
+                   "purchasevalue", "costvalue")
 ISIN_KEYS = ("symbolisin", "isin", "instrumentid", "cisin")
 
 
@@ -134,6 +137,29 @@ def pick_text(node, keys):
     return None
 
 
+def find_order_id(node):
+    """شناسه واقعی سفارش را از Data دیکشنری یا آرایه استخراج می‌کند."""
+    if isinstance(node, dict):
+        for wanted in ("orderid", "id"):
+            for key, value in node.items():
+                if _norm(key) != wanted or isinstance(value, (dict, list, bool)) or value is None:
+                    continue
+                text = str(value).strip()
+                if text and text != "0" and text.lower() not in ("ok", "dry-run"):
+                    return text
+        for value in node.values():
+            if isinstance(value, (dict, list)):
+                found = find_order_id(value)
+                if found:
+                    return found
+    elif isinstance(node, list):
+        for value in node:
+            found = find_order_id(value)
+            if found:
+                return found
+    return None
+
+
 def find_rows(payload):
     """بلندترین آرایه‌ای از دیکشنری‌ها را در پاسخ پیدا می‌کند (ردیف‌های پرتفو)."""
     best = []
@@ -154,6 +180,35 @@ def find_rows(payload):
 
     walk(payload)
     return best
+
+
+def portfolio_holding(row):
+    """یک ردیف پرتفو با ارزش روز؛ در نبود قیمت بازار، بهای خرید جایگزین نمی‌شود."""
+    symbol = pick_text(row, SYMBOL_KEYS)
+    quantity = pick_number(row, QUANTITY_KEYS)
+    if not symbol and quantity is None:
+        return None
+    market_price = pick_number(row, MARKET_PRICE_KEYS)
+    value = market_price * quantity if market_price is not None and quantity is not None else None
+    if value is None:
+        value = pick_number(row, MARKET_VALUE_KEYS)
+        if value is not None and market_price is None and quantity:
+            market_price = value / quantity
+    average_price = pick_number(row, AVERAGE_PRICE_KEYS)
+    cost_value = average_price * quantity if average_price is not None and quantity is not None else None
+    if cost_value is None:
+        cost_value = pick_number(row, COST_VALUE_KEYS)
+    isin = pick_text(row, ISIN_KEYS)
+    if symbol and isin:
+        ISIN_CACHE[symbol] = isin
+    return {
+        "symbol": symbol,
+        "quantity": quantity or 0,
+        "value": value,
+        "marketPrice": market_price,
+        "averagePrice": average_price,
+        "costValue": cost_value,
+    }
 
 POLL_SECONDS = 5
 HEARTBEAT_SECONDS = 60
@@ -193,7 +248,10 @@ def report_order(order_id, status, broker_order_id=None, error=None, raw=None):
             "id": order_id, "status": status,
             "brokerOrderId": broker_order_id, "error": error, "raw": raw,
         })
-        return response.status_code == 200
+        if response.status_code != 200:
+            print("[report] server rejected:", response.status_code, response.text[:300])
+            return False
+        return True
     except Exception as exc:
         print("[report] error:", exc)
         return False
@@ -455,23 +513,9 @@ class BrokerSession:
             if DEBUG_SNAPSHOT:
                 print(f"[{self.label}] portfolio raw:", json.dumps(payload, ensure_ascii=False)[:2000])
             for r in find_rows(payload):
-                symbol = pick_text(r, SYMBOL_KEYS)
-                quantity = pick_number(r, QUANTITY_KEYS)
-                value = pick_number(r, VALUE_KEYS)
-                if value is None:
-                    price = pick_number(r, PRICE_KEYS)
-                    if price is not None and quantity is not None:
-                        value = price * quantity
-                if not symbol and not quantity:
-                    continue
-                isin = pick_text(r, ISIN_KEYS)
-                if symbol and isin:
-                    ISIN_CACHE[symbol] = isin
-                holdings.append({
-                    "symbol": symbol,
-                    "quantity": quantity or 0,
-                    "value": value or 0,
-                })
+                holding = portfolio_holding(r)
+                if holding:
+                    holdings.append(holding)
 
         except Exception as exc:
             print(f"[{self.label}] portfolio:", exc)
@@ -537,11 +581,16 @@ class BrokerSession:
         try:
             data = res.json()
         except ValueError:
+            if 200 <= res.status_code < 300:
+                return None, "UNCERTAIN: پاسخ کارگزاری قابل خواندن نیست؛ ابتدا ثبت سفارش را در کارگزاری بررسی کنید"
             return None, f"HTTP {res.status_code}: {res.text[:300]}"
         if res.status_code >= 400 or data.get("IsSuccessfull") is False:
             return None, f"HTTP {res.status_code}: {json.dumps(data, ensure_ascii=False)[:300]}"
-        inner = data.get("Data") or {}
-        return str(inner.get("OrderId") or inner.get("Id") or "ok"), None
+        broker_order_id = find_order_id(data.get("Data"))
+        if not broker_order_id:
+            # ممکن است کارگزاری سفارش را گرفته باشد؛ بدون شناسه نباید مجدد سفارش فرستاد.
+            return None, "UNCERTAIN: پاسخ موفق کارگزاری شناسه سفارش ندارد؛ ابتدا در کارگزاری بررسی کنید"
+        return broker_order_id, None
 
     def place(self, order, quotes, max_dev_pct):
         """سفارش پلکانی روی سطوح صف؛ هر سطح یک سفارش جدا."""
@@ -775,10 +824,17 @@ def main():
                         broker_id, err = session.place(order, quotes, max_dev)
                     else:
                         broker_id, err = None, "لاگین دوباره ناموفق"
+                except Exception as exc:
+                    # پس از شروع ارسال، خطای نامشخص مجوز تلاش مجدد خودکار نیست.
+                    broker_id, err = None, f"UNCERTAIN: وضعیت ارسال نامعلوم است؛ در کارگزاری بررسی کنید ({exc})"
                 if broker_id:
                     print(f"[order] ok {order['symbol']} {order['side']} -> {broker_id}")
-                    report_order(order["id"], "sent" if order.get("source", "").startswith("bot:") else "filled", broker_order_id=broker_id, error=err)
+                    # ثبت سفارش به معنی انجام کامل نیست؛ reconcile از پرتفو filled می‌کند.
+                    report_order(order["id"], "sent", broker_order_id=broker_id, error=err)
                     session.report(True, with_snapshot=True)
+                elif err and "UNCERTAIN:" in err:
+                    print("[order] needs manual broker check:", err)
+                    report_order(order["id"], "sent", error=err)
                 else:
                     print("[order] failed:", err)
                     report_order(order["id"], "failed", error=err)
