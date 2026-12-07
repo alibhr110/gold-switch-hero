@@ -1,5 +1,7 @@
 # Roadmap
 
+- [ ] Identify how the VPS runner is launched and give the exact restart command — waiting for process/service inspection output
+
 - [x] Require real broker order references and portfolio reconciliation before showing an order as filled; show uncertain submissions for manual review
 - [x] Calculate portfolio value from latest market price instead of average purchase price
 - [ ] Install runner, server and database fixes on user's VPS and verify against the real broker — requires user execution and broker confirmation
