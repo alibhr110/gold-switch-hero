@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Enable leaked-password protection in Lovable Cloud; quick security recheck confirmed the selected password finding is absent
+- [ ] Fix the 15 selected permissive access-policy findings — awaiting confirmation of account/strategy access boundaries, because existing records have no user ownership
+
 - [ ] Identify how the VPS runner is launched and give the exact restart command — waiting for process/service inspection output
 
 - [x] Require real broker order references and portfolio reconciliation before showing an order as filled; show uncertain submissions for manual review
