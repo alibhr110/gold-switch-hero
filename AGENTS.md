@@ -13,5 +13,6 @@
 - Initial liquidation must be limited to explicit per-strategy seed allocations minus reconciled sales, checked during generation, atomic enqueueing and runner delivery, to prevent selling unrelated account assets.
 - Live positions are reconciled from account portfolio snapshots before rotation; order submission is not proof of execution.
 - Bot replacement orders require confirmed cancellation and a fresh post-cancellation quantity; invalid snapshots trigger cancellation but never authorize replacement, preventing duplicate exposure.
+- Order approval uses the shared pending-approval predicate and a conditional database update so settled orders cannot be reopened by stale clicks.
 - Site branding uses a compact transparent logo imported with Vite's explicit ?inline mode and a small local favicon derived from the same mark; embedding avoids managed asset URLs and separate image requests on self-host deployments.
 - Self-host Docker installs must rewrite managed registry tarball URLs inside the build image to the first reachable registry (public npm, then Iran-hosted mirrors, or NPM_REGISTRY override) while preserving locked versions and integrity hashes; the managed root lock remains unchanged to avoid disrupting Lovable installs.

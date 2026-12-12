@@ -23,6 +23,11 @@ type RejectableOrder = {
   broker_order_id: string | null;
 };
 
+/** فقط پیشنهاد منتظر تأیید آزاد می‌شود؛ سفارش ارسال‌شده دوباره تأیید نمی‌شود. */
+export function canApproveOrder(order: { status: string; needs_approval: boolean }) {
+  return order.status === "pending" && order.needs_approval;
+}
+
 /** رد پیشنهاد یا اصلاح رکورد انجام‌شدهٔ فاقد مدرک؛ سفارش واقعی قابل رد از داشبورد نیست. */
 export function canRejectOrder(order: RejectableOrder) {
   if (order.status === "pending" && order.needs_approval) return true;

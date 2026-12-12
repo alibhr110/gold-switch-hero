@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { canRejectOrder } from "./order-report";
+import { canApproveOrder, canRejectOrder } from "./order-report";
 
 export type StrategyPatch = {
   id: string;
@@ -192,11 +192,22 @@ export const approveOrder = createServerFn({ method: "POST" })
     if (data.price && data.price > 0) update["price"] = Math.round(data.price);
     if (data.quantity && data.price)
       update["order_value"] = Math.round(Math.floor(data.quantity) * Math.round(data.price));
-    const { error } = await supabaseAdmin
+    const { data: order, error: readError } = await supabaseAdmin
+      .from("broker_orders")
+      .select("status,needs_approval")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (readError) throw new Error(readError.message);
+    if (!order || !canApproveOrder(order)) throw new Error("این سفارش دیگر منتظر تأیید نیست");
+    const { data: changed, error } = await supabaseAdmin
       .from("broker_orders")
       .update(update as never)
-      .eq("id", data.id);
+      .eq("id", data.id)
+      .eq("status", "pending")
+      .eq("needs_approval", true)
+      .select("id");
     if (error) throw new Error(error.message);
+    if (!changed?.length) throw new Error("وضعیت سفارش تغییر کرده است؛ صفحه را تازه کنید");
     return { ok: true };
   });
 

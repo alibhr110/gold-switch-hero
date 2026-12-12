@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { canRejectOrder, isRunnerReportStatus, validBrokerOrderReference } from "./order-report";
+import { canApproveOrder, canRejectOrder, isRunnerReportStatus, validBrokerOrderReference } from "./order-report";
 
 describe("گزارش سفارش کارگزاری", () => {
+  it("پیشنهاد منتظر تأیید قابل آزادسازی است ولی سفارش ارسال‌شده یا بسته دست‌نخورده می‌ماند", () => {
+    expect(canApproveOrder({ status: "pending", needs_approval: true })).toBe(true);
+    expect(canApproveOrder({ status: "pending", needs_approval: false })).toBe(false);
+    for (const status of ["sent", "filled", "failed", "canceled"]) {
+      expect(canApproveOrder({ status, needs_approval: true })).toBe(false);
+    }
+  });
   it("اجرا کننده نمی‌تواند بدون تطبیق پرتفو وضعیت انجام‌شده بسازد", () => {
     expect(isRunnerReportStatus("filled")).toBe(false);
     expect(isRunnerReportStatus("sent")).toBe(true);

@@ -1,9 +1,11 @@
 # Roadmap
 
+- [x] Add visible approval beside rejection for pending bot orders, with confirmation and mobile-visible actions
+
 - [x] Enable leaked-password protection in Lovable Cloud; quick security recheck confirmed the selected password finding is absent
 - [ ] Fix the 15 selected permissive access-policy findings — awaiting confirmation of account/strategy access boundaries, because existing records have no user ownership
 
-- [ ] Identify how the VPS runner is launched and give the exact restart command — waiting for process/service inspection output
+- [x] Identify how the VPS runner is launched and give the exact restart command — new process startup and broker login confirmed in supplied output
 
 - [x] Require real broker order references and portfolio reconciliation before showing an order as filled; show uncertain submissions for manual review
 - [x] Calculate portfolio value from latest market price instead of average purchase price

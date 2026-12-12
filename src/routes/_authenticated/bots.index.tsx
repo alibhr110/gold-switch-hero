@@ -5,9 +5,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { deleteBot, listBots, setBotEnabled } from "@/lib/bots.functions";
 import { UnitProfitChart, type UnitProfitPoint } from "@/components/UnitProfitChart";
 import { Button } from "@/components/ui/button";
-import { rejectOrder, updateStrategy } from "@/lib/strategies.functions";
-import { X } from "lucide-react";
-import { canRejectOrder, validBrokerOrderReference } from "@/lib/order-report";
+import { approveOrder, rejectOrder, updateStrategy } from "@/lib/strategies.functions";
+import { Check, X } from "lucide-react";
+import { canApproveOrder, canRejectOrder, validBrokerOrderReference } from "@/lib/order-report";
 import * as XLSX from "xlsx";
 
 export const Route = createFileRoute("/_authenticated/bots/")({
@@ -58,6 +58,7 @@ function BotsPage() {
   const toggle = useServerFn(setBotEnabled);
   const remove = useServerFn(deleteBot);
   const reject = useServerFn(rejectOrder);
+  const approve = useServerFn(approveOrder);
   const saveMode = useServerFn(updateStrategy);
 
   const { data } = useQuery({
@@ -76,6 +77,10 @@ function BotsPage() {
   });
   const rejectMut = useMutation({
     mutationFn: (id: number) => reject({ data: { id } }),
+    onSuccess: invalidate,
+  });
+  const approveMut = useMutation({
+    mutationFn: (id: number) => approve({ data: { id } }),
     onSuccess: invalidate,
   });
   const modeMut = useMutation({
@@ -205,18 +210,59 @@ function BotsPage() {
               <table className="w-full min-w-[520px] text-xs">
                 <thead className="text-muted-foreground">
                   <tr>
+                    <th className="sticky right-0 z-10 bg-card text-right font-normal">عملیات</th>
                     <th className="py-1 text-right font-normal">زمان</th>
                     <th className="text-right font-normal">نماد</th>
                     <th className="text-right font-normal">سمت</th>
                     <th className="text-right font-normal">تعداد</th>
                     <th className="text-right font-normal">قیمت</th>
                     <th className="text-right font-normal">وضعیت</th>
-                    <th className="text-right font-normal">عملیات</th>
                   </tr>
                 </thead>
                 <tbody>
                   {orders.slice(0, 20).map((o) => (
                     <tr key={o.id} className="border-t border-border">
+                      <td className="sticky right-0 z-10 bg-card py-1 pr-1">
+                        <div className="flex flex-col items-start gap-1">
+                          {canApproveOrder(o) && (
+                            <Button
+                              size="sm"
+                              disabled={!b.enabled || approveMut.isPending || rejectMut.isPending}
+                              aria-label={`تأیید سفارش ${o.side === "buy" ? "خرید" : "فروش"} ${o.symbol} شماره ${o.id}`}
+                              onClick={() => {
+                                if (!window.confirm(`تأیید ${o.side === "buy" ? "خرید" : "فروش"} ${Number(o.quantity).toLocaleString("fa-IR")} واحد ${o.symbol} با قیمت ${rial(Number(o.price))}؟ این سفارش برای ارسال واقعی به کارگزاری آزاد می‌شود.`)) return;
+                                approveMut.mutate(o.id);
+                              }}
+                            >
+                              <Check className="size-4" />
+                              {approveMut.isPending && approveMut.variables === o.id ? "در حال تأیید…" : "تأیید سفارش"}
+                            </Button>
+                          )}
+                          {canRejectOrder(o) && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              disabled={rejectMut.isPending || approveMut.isPending}
+                              aria-label={`${o.status === "filled" ? "اصلاح سفارش نامعتبر" : "رد درخواست"} ${o.side === "buy" ? "خرید" : "فروش"} ${o.symbol} شماره ${o.id}`}
+                              onClick={() => {
+                                if (o.status === "filled" && !window.confirm("فقط اگر در کارگزاری چنین سفارشی ثبت یا انجام نشده است، این رکورد اشتباه را لغو کنید. آیا در کارگزاری بررسی کرده‌اید؟")) return;
+                                rejectMut.mutate(o.id);
+                              }}
+                            >
+                              <X className="size-4" />
+                              {rejectMut.isPending && rejectMut.variables === o.id
+                                ? "در حال انجام…"
+                                : o.status === "filled" ? "اصلاح سفارش نامعتبر" : "رد درخواست"}
+                            </Button>
+                          )}
+                        </div>
+                        {approveMut.isError && approveMut.variables === o.id && (
+                          <p role="alert" className="mt-1 max-w-40 text-destructive">تأیید انجام نشد؛ وضعیت سفارش را بررسی و دوباره تلاش کنید.</p>
+                        )}
+                        {rejectMut.isError && rejectMut.variables === o.id && (
+                          <p role="alert" className="mt-1 text-destructive">عملیات انجام نشد؛ دوباره تلاش کنید.</p>
+                        )}
+                      </td>
                       <td className="py-1">{new Date(o.created_at).toLocaleString("fa-IR")}</td>
                       <td>{o.symbol}</td>
                       <td>{o.side === "buy" ? "خرید" : "فروش"}</td>
@@ -228,28 +274,6 @@ function BotsPage() {
                           <div className="mt-1 text-[10px] leading-4 text-rose-500" dir="auto" title={o.error}>
                             {o.error.replaceAll("UNCERTAIN:", "وضعیت نامطمئن:")}
                           </div>
-                        )}
-                      </td>
-                      <td className="py-1">
-                        {canRejectOrder(o) && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={rejectMut.isPending}
-                            aria-label={`${o.status === "filled" ? "اصلاح سفارش نامعتبر" : "رد درخواست"} ${o.side === "buy" ? "خرید" : "فروش"} ${o.symbol} شماره ${o.id}`}
-                            onClick={() => {
-                              if (o.status === "filled" && !window.confirm("فقط اگر در کارگزاری چنین سفارشی ثبت یا انجام نشده است، این رکورد اشتباه را لغو کنید. آیا در کارگزاری بررسی کرده‌اید؟")) return;
-                              rejectMut.mutate(o.id);
-                            }}
-                          >
-                            <X className="size-4" />
-                            {rejectMut.isPending && rejectMut.variables === o.id
-                              ? "در حال انجام…"
-                              : o.status === "filled" ? "اصلاح سفارش نامعتبر" : "رد درخواست"}
-                          </Button>
-                        )}
-                        {rejectMut.isError && rejectMut.variables === o.id && (
-                          <p role="alert" className="mt-1 text-destructive">عملیات انجام نشد؛ دوباره تلاش کنید.</p>
                         )}
                       </td>
                     </tr>
